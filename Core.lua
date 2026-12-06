@@ -223,10 +223,44 @@ local function InitDB()
 	CP:WatchSavedVariable("CraftProfitCharDB", db, function(...) return CP.AdoptDB(...) end, pack, "CraftProfit")
 end
 
+-- WoW Forever characters have a first name and a surname, and one player's characters often share the first
+-- name ("Vystery Priesty", "Vystery Smith"): the key takes both, or they would all be one character.
 function CP:GetCharKey()
-	local name = (UnitName and UnitName("player")) or "char"
+	local name, surname
+	if UnitName then name, surname = UnitName("player") end
+	name = name or "char"
+	if type(surname) == "string" and surname ~= "" then name = name .. " " .. surname end
 	return name .. "-" .. self:GetRealmKey()
 end
+
+-- Up to 0.6.3 the key had the first name only, so characters sharing it were saved as one: their learned
+-- recipes were mixed together. Those entries cannot be split, so they are dropped (each character's list comes
+-- back when its profession window is opened). Returns the old first-name prefix when anything was dropped.
+function CP:DropSharedCharKeys()
+	local first, surname
+	if UnitName then first, surname = UnitName("player") end
+	if type(first) ~= "string" or type(surname) ~= "string" or surname == "" or not self.db then return nil end
+	local prefix = first .. "-"
+	local dropped = false
+	local function Clean(t)
+		for key in pairs(t or {}) do
+			if type(key) == "string" and key:sub(1, #prefix) == prefix then
+				t[key] = nil
+				dropped = true
+			end
+		end
+	end
+	Clean(self.db.learned)
+	for _, realm in pairs(self.db.realms or {}) do
+		local l = realm.ledger
+		if type(l) == "table" and not l.packed then
+			Clean(l.held)
+			Clean(l.bank)
+		end
+	end
+	return dropped and prefix or nil
+end
+CP:RegisterEvent("PLAYER_LOGIN", function() CP:DropSharedCharKeys() end)
 
 -- Realm bucket key. GetNormalizedRealmName() can be nil early after login; then the plain realm name with
 -- spaces removed gives the same key ("Classic Beta PvP" -> "ClassicBetaPvP"), and the first good answer is
@@ -636,7 +670,7 @@ function CP:PackDB(db)
 			end
 			if #s > 0 then pu[#pu + 1] = Enc(id) .. ":" .. table.concat(s, "|") end
 		end
-		out.realms[key] = { lastScan = realm.lastScan or 0, prices = Chunks(p), history = Chunks(h), ladders = Chunks(l), purchases = Chunks(pu), mv = Chunks(mv), daily = Chunks(dl) }
+		out.realms[key] = { lastScan = realm.lastScan or 0, prices = Chunks(p), history = Chunks(h), ladders = Chunks(l), purchases = Chunks(pu), mv = Chunks(mv), daily = Chunks(dl), ledger = realm.ledger }
 	end
 	return out
 end
@@ -673,7 +707,7 @@ function CP:UnpackDB(p)
 		end
 	end)
 	for key, r in pairs(p.realms or {}) do
-		local realm = { lastScan = r.lastScan or 0, prices = {}, history = {}, ladders = {}, purchases = {}, mv = {}, daily = {} }
+		local realm = { lastScan = r.lastScan or 0, prices = {}, history = {}, ladders = {}, purchases = {}, mv = {}, daily = {}, ledger = r.ledger }
 		Each(r.prices, function(e)
 			local id, price, qty, dt = e:match("^(%w+)%.(%w+)%.(%w+)%.(%w+)$")
 			if id then
@@ -782,6 +816,7 @@ end
 -- Merges one price bucket into another: per item the newer price, ladder and depth value win, lists are joined.
 function CP:MergeRealm(into, realm)
 	local M = CP.Merge
+	if into.ledger == nil then into.ledger = realm.ledger end -- a newer version's data: kept as it is
 	into.prices = into.prices or {}
 	for itemID, rec in pairs(realm.prices or {}) do
 		local old = into.prices[itemID]
@@ -892,6 +927,7 @@ local function AdoptCraftProfitDB(loaded, provisional, reason)
 	CP:Fire("PRICES_UPDATED", "adopt")
 	CP:Fire("VENDOR_UPDATED")
 	CP:Fire("SETTINGS_CHANGED")
+	CP:DropSharedCharKeys()
 	CP:Fire("DB_ADOPTED")
 	return loaded
 end

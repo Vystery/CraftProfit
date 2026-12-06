@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.4
+
+- Fixed: characters that share a first name ("Vystery Priesty", "Vystery Smith") were saved as one character, so
+  each of them was treated as knowing the recipes of all of them. Every character now has its own list. The
+  mixed lists could not be split, so they are cleared once: open each character's profession window once to
+  bring its list back.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own
