@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Recipes cooling down (Mooncloth, transmutes) show, small behind their name in the recipe list, the time left
+  and when they are ready: 95h · Sat 14:30. In the default list and in CraftProfit's own (Sort by profit,
+  Profitable only, One list). Options > Profession window > Recipe cooldowns in the list.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

@@ -18,6 +18,7 @@ CP.defaults = {
 	depthScan = true,             -- after a full scan, read the listings of learned recipes' reagents and outputs
 	useVendorWhenCheaper = true,  -- reagent cost = min(AH, vendor buy price)
 	showRowTags = true,
+	showCooldowns = true,         -- recipe list: time left and when it is ready behind a recipe cooling down
 	rowTag = "profit",            -- what the recipe-row tag shows: profit | margin | both
 	netBasis = "ah",              -- which net the tags, sort and panel lead with: ah | vendor
 	trainerTags = true,           -- profit tags in the profession trainer window

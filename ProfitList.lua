@@ -1296,6 +1296,8 @@ local function CreateRow(parent, index)
 	Call(row.Label, "SetWordWrap", false)
 	row.Count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	row.Count:SetPoint("LEFT", row.Label, "RIGHT", 0, 0)
+	row.Cooldown = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") -- see UI:CooldownText
+	row.Cooldown:SetJustifyH("LEFT")
 	row.Tag = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	row.Tag:SetJustifyH("RIGHT")
 	row.Tag:SetPoint("RIGHT", row, "RIGHT", -4, 0)
@@ -1399,6 +1401,7 @@ local function DrawRow(row, r, selected)
 	row.Line:Hide()
 	row.Skill:Hide()
 	row.Count:Hide()
+	row.Cooldown:Hide()
 	row.Tag:Hide()
 	row.Label:Hide()
 	row.Label:ClearAllPoints()
@@ -1460,7 +1463,18 @@ local function DrawRow(row, r, selected)
 		end
 	end
 
-	local available = math.max(30, row:GetWidth() - LABEL_X - indent - countWidth - tagWidth - 4)
+	-- the cooldown behind the name (and the count), as on the default rows
+	local cooldownWidth = 0
+	local cooldown = not info.cpUnlearned and UI:CooldownText(r.recipeID)
+	if cooldown then
+		row.Cooldown:SetText(cooldown)
+		row.Cooldown:ClearAllPoints()
+		row.Cooldown:SetPoint("LEFT", row.Count:IsShown() and row.Count or row.Label, "RIGHT", 4, 0)
+		row.Cooldown:Show()
+		cooldownWidth = (row.Cooldown:GetStringWidth() or 0) + 4
+	end
+
+	local available = math.max(30, row:GetWidth() - LABEL_X - indent - countWidth - cooldownWidth - tagWidth - 4)
 	local wanted = row.Label:GetStringWidth() or available
 	row.cpTruncated = wanted > available
 	row.Label:SetWidth(math.min(wanted, available))

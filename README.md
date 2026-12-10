@@ -27,6 +27,8 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
 
 - **Recipe list**: a profit tag on every row (`+12.4g`, `-35s`, green or red). Switch it to margin or both
   in the options or with `/cf tag`. `—` means a price is missing.
+- **Recipe cooldowns**: a recipe cooling down (Mooncloth, transmutes) shows, small behind its name, the time left
+  and when it is ready (`95h · Sat 14:30`). Options > Profession window > Recipe cooldowns in the list.
 - **Reagents**: the line total under each reagent, plus the unit price for stacks. `*` marks a vendor price.
 - **Profit panel**: total craft cost, expected sale price, vendor net, sold per day (estimated from your
   scans), and net profit after the Auction House cut. Hover it for a per-reagent breakdown.

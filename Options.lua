@@ -169,6 +169,8 @@ function Options:Spec()
 	Add({ kind = "choice", key = "panelDock", label = "When it does not fit", sub = true, parent = "showPanel",
 		tooltip = "Recipes with a long description and many reagents leave no room for the profit panel inside the recipe details. It then opens in its own small window here. Right suits small screens. If the chosen side would leave the screen, the other one is used.",
 		choices = { { "below", "Below the window" }, { "right", "Right of the window" } } })
+	Add({ kind = "check", key = "showCooldowns", label = "Recipe cooldowns in the list",
+		tooltip = "Behind the name of a recipe that is cooling down (Mooncloth, transmutes), small: the time left and when it is ready, e.g. 95h · Sat 14:30." })
 	Add({ kind = "check", key = "showReagentPrices", label = "Reagent prices in recipe details", tooltip = "Show unit price and line total under each reagent." })
 	Add({ kind = "check", key = "trainerTags", label = "Profit tags at trainers",
 		tooltip = "Show each recipe's profit in the trainer window, so you can see which recipes are worth learning first. The tooltip adds the breakdown and how many crafts pay back the training cost." })

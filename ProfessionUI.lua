@@ -97,6 +97,36 @@ local function EnsureRowWidgets(row)
 	if row.cpMargin then row.cpMargin:Hide() end -- widget from an older version
 end
 
+-- A recipe cooling down (Mooncloth, transmutes) shows behind its name, small, the time left and when it is
+-- ready: "95h · Sat 14:30". Option: Profession window > Recipe cooldowns in the list.
+local DAY = 86400
+
+-- The text for `left` seconds of cooldown at time `now`; nil when it is ready.
+function UI.CooldownLabel(left, now)
+	if not left or left <= 0 then return nil end
+	local duration
+	if left >= 3600 then
+		duration = string.format("%dh", math.floor(left / 3600 + 0.5))
+	else
+		duration = string.format("%dm", math.ceil(left / 60))
+	end
+	-- within the week the weekday is enough to tell the day
+	local readyAt = now + math.floor(left)
+	local when = left < 6 * DAY and date("%a %H:%M", readyAt) or date("%b %d %H:%M", readyAt)
+	return duration .. " \194\183 " .. when
+end
+
+function UI:CooldownText(recipeID)
+	if not CP.settings.showCooldowns or not recipeID then return nil end
+	local tradeSkill = C_TradeSkillUI
+	if not (tradeSkill and type(tradeSkill.GetRecipeCooldown) == "function") then return nil end
+	local ok, left, _, charges = pcall(tradeSkill.GetRecipeCooldown, recipeID)
+	if not ok or type(left) ~= "number" then return nil end
+	-- a recipe with charges left can be crafted now: the cooldown is only the time to the next charge
+	if type(charges) == "number" and charges > 0 then return nil end
+	return self.CooldownLabel(left, time())
+end
+
 -- Tag text for a net / margin pair according to the rowTag setting (shared with the trainer tags).
 function UI:TagText(net, margin)
 	if not net then return Gray("\226\128\148") end -- em dash
@@ -118,23 +148,19 @@ local function RowTagText(eco)
 	return UI:TagText(net, margin)
 end
 
-function UI:UpdateRow(row, node)
-	local data = NodeData(node)
-	local info = data and data.recipeInfo
-	if not info or not row.Label then return end
-	EnsureRowWidgets(row)
-
+-- The profit tag on a default row. Returns the width it takes on the right (0 when there is no tag).
+local function ShowTag(row, info)
 	if not CP.settings.showRowTags then
 		row.cpProfit:Hide()
-		return
+		return 0
 	end
 
-	local eco = self:GetEco(info.recipeID)
+	local eco = UI:GetEco(info.recipeID)
 	-- A recipe that makes no item (most enchants) has nothing to sell, so there is never a profit to show.
 	-- No tag then, and the name keeps the whole row instead of being cut short for an empty dash.
-	if eco and not eco.error and not eco.outputItemID and self:DisplayNet(eco) == nil then
+	if eco and not eco.error and not eco.outputItemID and UI:DisplayNet(eco) == nil then
 		row.cpProfit:Hide()
-		return
+		return 0
 	end
 	local tagWidth = TAG_WIDTH[CP.settings.rowTag or "profit"] or TAG_WIDTH.profit
 	row.cpProfit:SetWidth(tagWidth)
@@ -147,13 +173,44 @@ function UI:UpdateRow(row, node)
 	else
 		row.cpProfit:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 	end
+	return tagWidth + 10
+end
+
+-- The cooldown behind the name of a default row (after the craftable count). Returns the width it takes.
+local function ShowCooldown(row, info)
+	local text = UI:CooldownText(info.recipeID)
+	if not text then
+		if row.cpCooldown then row.cpCooldown:Hide() end
+		return 0
+	end
+	if not row.cpCooldown then
+		row.cpCooldown = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		row.cpCooldown:SetJustifyH("LEFT")
+	end
+	local cooldown = row.cpCooldown
+	cooldown:SetText(text)
+	cooldown:ClearAllPoints()
+	local countShown = row.Count and row.Count:IsShown()
+	cooldown:SetPoint("LEFT", countShown and row.Count or row.Label, "RIGHT", 4, 0)
+	cooldown:Show()
+	return cooldown:GetStringWidth() + 4
+end
+
+function UI:UpdateRow(row, node)
+	local data = NodeData(node)
+	local info = data and data.recipeInfo
+	if not info or not row.Label then return end
+	EnsureRowWidgets(row)
+
+	local tagReserve = ShowTag(row, info)
+	local cooldownWidth = ShowCooldown(row, info)
+	if tagReserve == 0 and cooldownWidth == 0 then return end
 
 	-- Blizzard sized Label to min(available, stringWidth) without knowing about our tag. Re-shrink.
-	local reserve = tagWidth + 10
 	local countWidth = (row.Count and row.Count:IsShown()) and row.Count:GetStringWidth() or 0
 	local skillWidth = row.SkillUps and row.SkillUps:GetWidth() or 26
 	local labelLeft = skillWidth - 9 + 4
-	local available = row:GetWidth() - labelLeft - countWidth - reserve
+	local available = row:GetWidth() - labelLeft - countWidth - cooldownWidth - tagReserve
 	if available < 30 then available = 30 end
 	local stringWidth = row.Label:GetStringWidth()
 	row.Label:SetWidth(math.min(stringWidth, available))
