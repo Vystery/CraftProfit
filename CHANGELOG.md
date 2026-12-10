@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Auction House sell window: under the Post button, what you really get after the cut (each and in all), the
+  profit against what the items cost at today's prices (craft cost when you know the recipe, else the AH price;
+  marked ≈ because it is today's cost, not what you paid), and how much more posting brings than selling to a
+  vendor. Options > Auction House > What you get when posting.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

@@ -58,6 +58,9 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   how many you already have (bags, bank, and AH purchases still in the mail), and what the rest costs. **Search all** shows every reagent you
   still need in the Auction House results (Buy tab) in one search, cheapest first; click a row to search just that item. On the buy
   page a line under the quantity box says how many the list still needs. `/cf shop` prints the list, `/cf shop clear` empties it.
+- **Posting an auction**: under the Post button of the sell window, what you really get after the cut (each and
+  for all), the profit against what the items cost at today's prices (your craft cost when you know the recipe,
+  else the AH price; marked ≈), and how much more posting brings than a vendor. Options > Auction House.
 - **Item tooltips**: the auction price CraftProfit uses for an item, where it comes from and how old it is.
   Items read by the depth scan also show their **depth value** (see below). Turn it off with `/cf tooltip`.
   Options > Tooltips has a switch for every line (title, auction price, scan age, depth value, own scan

@@ -175,6 +175,8 @@ function Options:Spec()
 
 	Add({ kind = "header", label = "Auction House" })
 	Add({ kind = "check", key = "scanButton", label = "Scan button in the Auction House", tooltip = "Show the CraftProfit Scan button next to the money display in the Auction House." })
+	Add({ kind = "check", key = "sellSummary", label = "What you get when posting",
+		tooltip = "Under the Post button of the Auction House sell window: what you really get after the cut (each and for all), the profit against what the items cost at today's prices (your craft cost when you know the recipe, else the AH price; marked ≈), and how much more posting brings than a vendor. The deposit is not included." })
 	Add({ kind = "check", key = "depthScan", label = "Depth scan after a full scan",
 		tooltip = "After a full scan, read the listings of every reagent and output of your learned recipes, so one cheap listing cannot fake the market price. /cf depth runs it on its own." })
 
