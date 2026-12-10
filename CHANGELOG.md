@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New: auction totals. The Auction House's Auctions tab (and Auctionator's Cancelling tab) shows what your sold
+  and your unsold auctions bring in all after the cut, and the profit, with CraftProfit's current cost of each
+  item (craft cost when you know the recipe, else today's price). Hover it for what the parts mean. Options >
+  Auction House > Auction totals on the Auctions tab.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

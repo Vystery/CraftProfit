@@ -175,6 +175,8 @@ function Options:Spec()
 
 	Add({ kind = "header", label = "Auction House" })
 	Add({ kind = "check", key = "scanButton", label = "Scan button in the Auction House", tooltip = "Show the CraftProfit Scan button next to the money display in the Auction House." })
+	Add({ kind = "check", key = "auctionTotals", label = "Auction totals on the Auctions tab",
+		tooltip = "On the Auction House's Auctions tab (and Auctionator's Cancelling tab): what your sold and your unsold auctions bring in all after the Auction House cut, and the profit. The profit uses CraftProfit's current cost of each item (the craft cost when you know the recipe, else today's price), not what you paid back then." })
 	Add({ kind = "check", key = "depthScan", label = "Depth scan after a full scan",
 		tooltip = "After a full scan, read the listings of every reagent and output of your learned recipes, so one cheap listing cannot fake the market price. /cf depth runs it on its own." })
 

@@ -31,6 +31,7 @@ CP.defaults = {
 	craftIntermediates = false,   -- price reagents you can craft (learned recipe) at their own craft cost
 	craftOnlyWhenCheaper = true,  -- ...but only when that beats the buy price
 	scanButton = true,
+	auctionTotals = true,         -- Auctions tab: what your sold and unsold auctions bring after the cut, and the profit (AuctionTotals.lua)
 	tsmSale = "DBMarket",
 	tsmCost = "min(DBMarket, VendorBuy)",
 	tsmSoldPerDay = "DBRegionSoldPerDay",
