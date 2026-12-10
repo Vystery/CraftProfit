@@ -21,6 +21,7 @@ Net.lua
 Calculator.lua
 ProfessionUI.lua
 ProfitList.lua
+CraftTimes.lua
 Shopping.lua
 Trainer.lua
 Legacy.lua

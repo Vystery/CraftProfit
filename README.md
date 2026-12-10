@@ -53,6 +53,10 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
 - **Craft reagents I can make**: reagents you have a recipe for (Bolt of Woolen Cloth, for example) are
   priced at their own craft cost when that is cheaper than buying. This also works through chains, for
   example ore → bar → tube → finished item. Open each profession once so its recipes are known.
+- **Craft times**: bottom left in the recipe details, how long one craft takes, the crafts in the count box,
+  everything your materials are enough for (Create All), and how many crafts fit before the away logout
+  (`2.5s each · 20x 50s · all 57x 2m 23s · 600x in 25m`). The logout comes after 30 minutes away; the line counts
+  with 25 (Options > Profession window > Away logout counted as). Hover it for what each part means.
 - **Shopping list**: click **Shop** in the profit panel to add the recipe (times the craft count next to
   Create; right-click takes it off). At the Auction House a panel beside it lists every reagent the list needs,
   how many you already have (bags, bank, and AH purchases still in the mail), and what the rest costs. **Search all** shows every reagent you

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New: craft times in the recipe details. Bottom left: how long one craft takes, the crafts in the count box
+  next to Create, everything your materials are enough for (Create All), and how many crafts fit before the
+  game logs you out for being away (counted with 25 of the 30 minutes, adjustable). Hover it for what each part
+  means. Options > Profession window > Craft times in recipe details.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own
