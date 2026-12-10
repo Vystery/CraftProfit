@@ -1280,6 +1280,19 @@ function UI:SetProfitableOnly(enabled)
 	CP:Fire("FILTER_CHANGED", CP.settings.profitableOnly)
 end
 
+-- Hide small markets (ProfitList.lua, List:SmallMarket). limit: the average listings below which a recipe is
+-- hidden (nil keeps the current one).
+function UI:SetStockFilter(enabled, limit)
+	CP.settings.stockFilter = enabled and true or false
+	CP.touched.stockFilter = true -- keep the choice if a late-loaded database is adopted
+	if limit then
+		CP.settings.stockLimit = limit
+		CP.touched.stockLimit = true
+	end
+	self:RefreshProfitList(nil, true)
+	CP:Fire("FILTER_CHANGED", CP.settings.profitableOnly)
+end
+
 ---------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------
@@ -1386,6 +1399,9 @@ function UI:Setup()
 			rootDescription:CreateCheckbox("Vendor net",
 				function() return CP.settings.netBasis == "vendor" end,
 				function() CP:SetSetting("netBasis", CP.settings.netBasis == "vendor" and "ah" or "vendor") end)
+			rootDescription:CreateCheckbox(string.format("Hide small markets (< %d listed)", CP.settings.stockLimit or 0),
+				function() return CP.settings.stockFilter end,
+				function() UI:SetStockFilter(not CP.settings.stockFilter) end)
 		end)
 	end
 

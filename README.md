@@ -40,6 +40,10 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   window's Filter menu, the panel checkbox, or `/cf sort`.
 - **Profitable only**: show only recipes with a craft profit above zero (losses, break-even and missing prices are hidden). Toggle it
   in the Filter menu, the options, or `/cf profit`.
+- **Hide small markets**: hide recipes whose crafted item averaged fewer than 1000 listings on the Auction House
+  over the last 7 days (from your own CraftProfit scans), so you craft only what sells in volume. Soulbound items
+  are hidden too; recipes without scan data stay. Toggle it in the Filter menu, Options > Profession window, or
+  `/cf stock` (`/cf stock 500` sets another limit).
 - **One list**: Options > Profession window > Recipe list. All recipes in one list without category headers;
   Favorites stay on top, unlearned recipes last under "Unlearned".
 - **Unlearned recipes**: Options > Profession window > Show unlearned recipes. Every recipe of the profession
@@ -101,6 +105,7 @@ The older `/cp` still works for every command.
 /cf sort             toggle sort by profit
 /cf sort retry       sort again where CraftProfit stepped aside after the game closed the window on a click
 /cf profit           toggle listing only profitable crafts
+/cf stock [on|off|n] hide recipes whose item averaged fewer than n (default 1000) AH listings over 7 days
 /cf tag <mode>       profit | margin | both
 /cf net <basis>      ah | vendor: which profit tags, sorting and the panel lead with
 /cf dock <side>      below | right: where the profit panel goes when the recipe has no room for it

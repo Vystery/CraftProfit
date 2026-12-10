@@ -101,6 +101,25 @@ function Options:Set(key, value, onSet)
 end
 
 
+-- Limits offered for Hide small markets, plus the current one when /cf stock set another.
+local STOCK_LIMITS = { 100, 250, 500, 1000, 2000, 5000 }
+
+function Options.StockLimitChoices()
+	local limits, current = {}, tonumber(CP.settings.stockLimit)
+	local listed = false
+	for _, limit in ipairs(STOCK_LIMITS) do
+		limits[#limits + 1] = limit
+		if limit == current then listed = true end
+	end
+	if current and not listed then
+		limits[#limits + 1] = current
+		table.sort(limits)
+	end
+	local choices = {}
+	for _, limit in ipairs(limits) do choices[#choices + 1] = { limit, limit .. " listed" } end
+	return choices
+end
+
 -- The page, top to bottom. Kinds: header, check (on/off), choice (a dropdown; choices is a { value, label }
 -- list, or a function when it depends on the client), percent (a dropdown of whole percents, stored as a
 -- fraction). sub: an option of the line above it, indented. parent: greyed out while that setting is off.
@@ -164,6 +183,12 @@ function Options:Spec()
 		tooltip = "Within each category, list the most profitable recipes first." })
 	Add({ kind = "check", key = "profitableOnly", label = "Only show profitable recipes", onSet = function(v) CP.UI:SetProfitableOnly(v) end,
 		tooltip = "Show only recipes that make a profit: hides losses, break-even and unknown profit (missing prices)." })
+	Add({ kind = "check", key = "stockFilter", label = "Hide small markets", onSet = function(v) CP.UI:SetStockFilter(v) end,
+		tooltip = "Hide recipes whose crafted item averaged fewer listings on the Auction House than the limit below over the last 7 days (from your own CraftProfit scans): little of it changes hands. Soulbound items are hidden too. Recipes without scan data stay." })
+	Add({ kind = "choice", key = "stockLimit", label = "Fewer than", sub = true, parent = "stockFilter",
+		onSet = function() CP.UI:RefreshProfitList(nil, true) end,
+		tooltip = "Average number of units listed over the last 7 days below which a recipe is hidden. Any other number: /cf stock <number>.",
+		choices = Options.StockLimitChoices })
 	Add({ kind = "check", key = "showPanel", label = "Profit panel in recipe details",
 		tooltip = "Show the profit breakdown (Auction House and vendor) for the selected recipe." })
 	Add({ kind = "choice", key = "panelDock", label = "When it does not fit", sub = true, parent = "showPanel",

@@ -28,6 +28,8 @@ CP.defaults = {
 	showUnlearned = false,        -- recipe list: also the open profession's unlearned recipes (ProfitList.lua, Unlearned.lua)
 	recipeList = "groups",        -- profession recipe list: groups (Blizzard's categories) | flat (one list, Favorites on top)
 	profitableOnly = false,       -- profession list shows only recipes with a craft profit above zero
+	stockFilter = false,          -- profession list hides recipes whose item has a small AH market (ProfitList.lua, SmallMarket)
+	stockLimit = 1000,            -- ...fewer than this many listed on average over the last 7 days
 	craftIntermediates = false,   -- price reagents you can craft (learned recipe) at their own craft cost
 	craftOnlyWhenCheaper = true,  -- ...but only when that beats the buy price
 	scanButton = true,
@@ -1078,6 +1080,7 @@ local function PrintHelp()
 	CP:Print("  /cf tsm sale | cost | sold <TSM price string> - any TSM price string (the options list every TSM source)")
 	CP:Print("  /cf sort - toggle sort recipes by profit (/cf sort retry: CraftProfit's recipe list again where the game closed the window on a click)")
 	CP:Print("  /cf profit - toggle listing only profitable crafts")
+	CP:Print("  /cf stock [on | off | <number>] - hide recipes whose item averaged fewer listings on the AH over 7 days (default 1000)")
 	CP:Print("  /cf tag profit | margin | both - what the recipe rows show")
 	CP:Print("  /cf net ah | vendor - show profit for selling on the AH or to a vendor")
 	CP:Print("  /cf dock below | right - where the profit panel goes when the recipe has no room for it")
@@ -1167,6 +1170,21 @@ local function HandleSlash(input)
 	elseif cmd == "profit" then
 		CP.UI:SetProfitableOnly(not CP.settings.profitableOnly)
 		CP:Print("profitable only %s", CP.settings.profitableOnly and "on" or "off")
+	elseif cmd == "stock" then
+		local arg = rest:lower()
+		local limit = tonumber(arg)
+		if arg == "on" or arg == "off" then
+			CP.UI:SetStockFilter(arg == "on")
+		elseif arg == "" then
+			CP.UI:SetStockFilter(not CP.settings.stockFilter)
+		elseif limit and limit >= 0 then
+			CP.UI:SetStockFilter(true, math.floor(limit))
+		else
+			CP:Print("usage: /cf stock [on | off | <number>]")
+			return
+		end
+		CP:Print("hide small markets %s (fewer than %d listed on average over 7 days)",
+			CP.settings.stockFilter and "on" or "off", CP.settings.stockLimit)
 	elseif cmd == "tag" then
 		local mode = rest:lower()
 		if mode == "profit" or mode == "margin" or mode == "both" then

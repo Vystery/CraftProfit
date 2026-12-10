@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New: Hide small markets. The recipe list hides recipes whose crafted item averaged fewer than 1000 listings on
+  the Auction House over the last 7 days (CraftProfit's own scans), and soulbound products. Recipes without scan
+  data stay. Filter menu, Options > Profession window (with the limit), or /cf stock [on | off | <number>].
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

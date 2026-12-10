@@ -58,10 +58,72 @@ local function Call(obj, method, ...)
 	if obj and type(obj[method]) == "function" then return pcall(obj[method], obj, ...) end
 end
 
+-- Our list is drawn while any of its options is on.
 function List:Active()
 	local s = CP.settings
-	return s and (s.sortByProfit or s.profitableOnly or s.recipeList == "flat" or s.showUnlearned) and true or false
+	if not s then return false end
+	if s.sortByProfit or s.profitableOnly or s.stockFilter then return true end
+	if s.recipeList == "flat" or s.showUnlearned then return true end
+	return false
 end
+
+-- Stock filter (Options: Hide small markets): a recipe whose crafted item averaged fewer listings on the Auction
+-- House than the limit over the last days sells too rarely to be worth crafting for the AH. Soulbound products
+-- never go on the AH and are hidden too. No scan data is not a small market: such recipes stay.
+List.STOCK_DAYS = 7
+
+-- Whether an item binds is in its item info, which the client may not have cached yet. Until it has, the item
+-- counts as not soulbound (only its listings decide); its data is asked for, and when it arrives the list is
+-- built again (see "Item data arriving late" below).
+local waitingForItem = {} -- itemID -> true
+
+local function ItemInfoCached(itemID)
+	if not (C_Item and type(C_Item.IsItemDataCachedByID) == "function") then return true end
+	local ok, cached = pcall(C_Item.IsItemDataCachedByID, itemID)
+	if not ok or cached then return true end
+	if not waitingForItem[itemID] and type(C_Item.RequestLoadItemDataByID) == "function" then
+		waitingForItem[itemID] = true
+		pcall(C_Item.RequestLoadItemDataByID, itemID)
+	end
+	return false
+end
+
+local function Soulbound(itemID)
+	if not CP.Tooltip or not ItemInfoCached(itemID) then return false end
+	return CP.Tooltip:IsUnsellable(itemID)
+end
+
+function List:SmallMarket(recipeID)
+	if not CP.settings.stockFilter or not recipeID then return false end
+	local eco = UI:GetEco(recipeID)
+	local itemID = eco and eco.outputItemID
+	if not itemID then return false end
+
+	local hidden = Soulbound(itemID)
+	if not hidden then
+		local average = CP.Scanner:GetAverageListed(itemID, self.STOCK_DAYS)
+		local limit = tonumber(CP.settings.stockLimit) or 0
+		hidden = average ~= nil and average < limit
+	end
+	-- counted for the text of an empty list (List:EmptyText)
+	if hidden then self.smallMarkets = (self.smallMarkets or 0) + 1 end
+	return hidden
+end
+
+-- Item data arriving late: the list is built again once for a burst of arrivals.
+local REBUILD_DELAY = 0.5
+local rebuildQueued = false
+
+CP:RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, itemID)
+	if not waitingForItem[itemID] then return end
+	waitingForItem[itemID] = nil
+	if rebuildQueued or not CP.settings.stockFilter then return end
+	rebuildQueued = true
+	C_Timer.After(REBUILD_DELAY, function()
+		rebuildQueued = false
+		UI:RefreshProfitList()
+	end)
+end)
 
 -- Someone else's list in the window: a linked profession from chat, a guild member's, an NPC's. A click on our
 -- list asks the game to open the recipe, and the game opens it in the player's OWN profession, so our list
@@ -604,7 +666,8 @@ function List:Emit(node, depth)
 		local net = UI:GetNet(info.recipeID)
 		if net ~= nil then self.priced = (self.priced or 0) + 1 end
 		-- profitable only: a loss, break-even or unknown result is not shown as profitable
-		if not (only and (net == nil or net <= 0)) then
+		local unprofitable = only and (net == nil or net <= 0)
+		if not unprofitable and not self:SmallMarket(info.recipeID) then
 			recipes[#recipes + 1] = { kind = "recipe", recipeID = info.recipeID, info = info, net = net,
 				data = d, depth = depth, index = #recipes + 1 }
 		end
@@ -852,7 +915,8 @@ function List:AddUnlearned(items)
 		if listed[id] == nil and not learned[id] and (search == "" or tostring(info.name):lower():find(search, 1, true)) then
 			local net = UI:GetNet(id)
 			if net ~= nil then self.priced = (self.priced or 0) + 1 end
-			if not (only and (net == nil or net <= 0)) then
+			local unprofitable = only and (net == nil or net <= 0)
+			if not unprofitable and not self:SmallMarket(id) then
 				local catID = info.categoryID or 0
 				local c = cats[catID]
 				if not c then
@@ -1040,6 +1104,7 @@ end
 
 function List:Build(dataProvider)
 	self.priced = 0 -- recipes with a known profit, counted while reading Blizzard's list
+	self.smallMarkets = 0 -- recipes Hide small markets took out (SmallMarket)
 	self.tree = self:BuildTree(dataProvider)
 	self.recipeSet = {}
 	self.firstRecipe = Recipes(self.tree, self.recipeSet, nil)
@@ -1471,10 +1536,12 @@ end
 -- Auction House scan, not a profession without profit, and the text says how to get prices.
 List.EMPTY_NO_PRICES = "No prices yet, so no recipe can be shown as profitable.\n\nScan the Auction House (the CraftProfit Scan button there, or /cf scan), or turn off Profitable only (/cf profit)."
 List.EMPTY_NO_PROFIT = "No recipe makes a profit at the current prices.\n\nTurn off Profitable only (/cf profit) to see them all."
+List.EMPTY_SMALL_MARKETS = "No recipe left: the ones Hide small markets took out have too few of their items listed on the Auction House (or they are soulbound).\n\nTurn off Hide small markets (/cf stock off) or lower the limit (/cf stock <number>)."
 
 function List:EmptyText()
 	if #self.rows > 0 then return nil end
 	if CP.settings.profitableOnly and (self.priced or 0) == 0 then return self.EMPTY_NO_PRICES end
+	if (self.smallMarkets or 0) > 0 then return self.EMPTY_SMALL_MARKETS end
 	return self.EMPTY_NO_PROFIT
 end
 
