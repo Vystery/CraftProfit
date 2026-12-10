@@ -155,6 +155,8 @@ function Options:Spec()
 	Add({ kind = "choice", key = "rowTag", label = "Tag shows", sub = true, parent = "showRowTags",
 		tooltip = "Rows are narrow; the profit alone leaves the most room for recipe names. Full numbers are always in the profit panel.",
 		choices = { { "profit", "Net profit (+12.4g)" }, { "margin", "Margin (+27%)" }, { "both", "Profit and margin" } } })
+	Add({ kind = "check", key = "silverDecimals", label = "Decimals for silver (+2.7s)", sub = true, parent = "showRowTags",
+		tooltip = "Profits under a gold keep one decimal in the tags, like gold does (+12.4g): +2.7s instead of +3s. Off: whole silver." })
 	Add({ kind = "choice", key = "recipeList", label = "Recipe list", onSet = function() CP.UI:RefreshProfitList(nil, true) end,
 		tooltip = "How the profession window lists recipes. One list: every recipe in one list sorted by name (or by profit with Sort recipes by profit on), without the category headers. Favorites stay on top, recipes you have not learned go last under Unlearned.",
 		choices = { { "groups", "By category" }, { "flat", "One list" } } })

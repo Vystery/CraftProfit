@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Profit tags under a gold keep one decimal, like gold already does: +2.7s instead of +3s. Options > Profession
+  window > Decimals for silver (under Profit tags) turns it off.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

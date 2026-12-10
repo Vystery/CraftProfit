@@ -18,6 +18,7 @@ CP.defaults = {
 	depthScan = true,             -- after a full scan, read the listings of learned recipes' reagents and outputs
 	useVendorWhenCheaper = true,  -- reagent cost = min(AH, vendor buy price)
 	showRowTags = true,
+	silverDecimals = true,        -- short money values keep one decimal in the silver range: +2.7s instead of +3s
 	rowTag = "profit",            -- what the recipe-row tag shows: profit | margin | both
 	netBasis = "ah",              -- which net the tags, sort and panel lead with: ah | vendor
 	trainerTags = true,           -- profit tags in the profession trainer window
@@ -943,7 +944,18 @@ function CP:FormatMoney(copper, opts)
 	return text
 end
 
--- One denomination only, for tight spaces: +128g, +12.4g, +79s, -35s, +95c.
+-- The silver amount of a short money value: "2.7" for 270 copper with decimals on (the silverDecimals
+-- setting, like gold's "12.4"), "3" without. A whole number drops its ".0" ("3", not "3.0").
+function CP.ShortSilver(copper, decimals)
+	if not decimals then
+		return string.format("%d", math.floor(copper / 100 + 0.5))
+	end
+	if copper >= 9995 then return "100" end -- 99.95s and up would print as "100.0"
+	local text = string.format("%.1f", copper / 100):gsub("%.0$", "")
+	return text
+end
+
+-- One denomination only, for tight spaces: +128g, +12.4g, +2.7s (or +3s), -35s, +95c.
 function CP:FormatMoneyShort(copper, opts)
 	opts = opts or {}
 	copper = tonumber(copper) or 0
@@ -957,7 +969,7 @@ function CP:FormatMoneyShort(copper, opts)
 		local g = string.format("%.1f", value / 10000):gsub("%.0$", "")
 		text = g .. string.format(COIN.g, size, size)
 	elseif value >= 100 then
-		text = string.format("%d", math.floor(value / 100 + 0.5)) .. string.format(COIN.s, size, size)
+		text = CP.ShortSilver(value, CP.settings and CP.settings.silverDecimals) .. string.format(COIN.s, size, size)
 	else
 		text = string.format("%d", math.floor(value + 0.5)) .. string.format(COIN.c, size, size)
 	end

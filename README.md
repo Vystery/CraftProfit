@@ -25,7 +25,8 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
 
 ## What you see
 
-- **Recipe list**: a profit tag on every row (`+12.4g`, `-35s`, green or red). Switch it to margin or both
+- **Recipe list**: a profit tag on every row (`+12.4g`, `-35.4s`, green or red; silver keeps one decimal like
+  gold, Options > Profession window > Decimals for silver turns that off). Switch it to margin or both
   in the options or with `/cf tag`. `—` means a price is missing.
 - **Reagents**: the line total under each reagent, plus the unit price for stacks. `*` marks a vendor price.
 - **Profit panel**: total craft cost, expected sale price, vendor net, sold per day (estimated from your
