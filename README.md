@@ -29,7 +29,8 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   in the options or with `/cf tag`. `—` means a price is missing.
 - **Reagents**: the line total under each reagent, plus the unit price for stacks. `*` marks a vendor price.
 - **Profit panel**: total craft cost, expected sale price, vendor net, sold per day (estimated from your
-  scans), and net profit after the Auction House cut. Hover it for a per-reagent breakdown.
+  scans) next to how many are on the Auction House (last scan, and the 7-day average: `3.5 · 45 (Ø 38)`),
+  and net profit after the Auction House cut. Hover it for a per-reagent breakdown.
 - **Vendor net**: what a craft makes if you sell it straight to a vendor (vendor price × items per craft −
   craft cost, no cut). It needs no scan. To show it on every recipe row (and sort by it), tick **Vendor net**
   under the profit panel, pick it in the Filter menu, or type `/cf net vendor`.

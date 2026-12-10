@@ -111,6 +111,25 @@ function Scanner:GetQuantity(itemID)
 	return rec and rec[2] or nil
 end
 
+-- How much of an item the Auction House had listed, from the scan history. nil without any sample. Otherwise:
+--   last:           units in the newest sample (a sample is kept per full scan that saw the item, and a zero one
+--                   when it disappeared, so this is what the last scan found)
+--   lastTime:       when the last scan was (realm.lastScan)
+--   average, scans: the time-weighted average over the last `days` days and the samples in them
+--                   (GetAverageListed; average is nil when no scan falls into those days)
+function Scanner:GetListedStock(itemID, days)
+	local realm = CP:GetRealmDB()
+	local h = itemID and realm.history[itemID]
+	if not h or #h == 0 then return nil end
+	local average, scans = self:GetAverageListed(itemID, days)
+	return {
+		last = h[#h][3] or 0,
+		lastTime = math.max(realm.lastScan or 0, h[#h][1] or 0),
+		average = average,
+		scans = scans or 0,
+	}
+end
+
 -- Market price: the depth value when it belongs to the latest scan (see "Depth market value"), else the
 -- median of the lowest buyout over the last few scans where the item was listed.
 -- Second return: "depth" | "median" | "min".
@@ -140,6 +159,38 @@ function Scanner:GetAge(itemID)
 	local rec = realm.prices[itemID]
 	if rec and rec[3] then return time() - rec[3] end
 	if realm.lastScan and realm.lastScan > 0 then return time() - realm.lastScan end
+	return nil
+end
+
+-- Average number of units listed over the last `days` days, weighted by time. The scan history has a sample for
+-- every full scan that saw the item, but only one zero sample when it disappears (Store skips repeated zeros), so
+-- each sample's count holds until the next sample. The window runs up to the last scan (realm.lastScan): an item
+-- that sold out and stayed gone counts as 0 for all those scans. A sample from before the window holds into it.
+-- Second return: how many samples fall into the window. nil without history, or when no scan falls into the window.
+function Scanner:GetAverageListed(itemID, days)
+	local realm = CP:GetRealmDB()
+	local h = realm.history[itemID]
+	if not h or #h == 0 then return nil end
+	local windowStart = time() - days * 86400
+	local windowEnd = math.max(h[#h][1] or 0, realm.lastScan or 0)
+	if windowEnd < windowStart then return nil end
+
+	local weighted, covered, inside = 0, 0, 0
+	for i, sample in ipairs(h) do
+		local sampleTime = sample[1] or 0
+		local nextTime = h[i + 1] and h[i + 1][1] or windowEnd
+		local from = math.max(sampleTime, windowStart)
+		local to = math.min(nextTime, windowEnd)
+		if to > from then
+			weighted = weighted + (sample[3] or 0) * (to - from)
+			covered = covered + (to - from)
+		end
+		if sampleTime >= windowStart then inside = inside + 1 end
+	end
+	if covered > 0 then return weighted / covered, inside end
+	-- the only sample in the window is the last scan itself: its count is all there is
+	local newest = h[#h]
+	if (newest[1] or 0) >= windowStart then return newest[3] or 0, inside end
 	return nil
 end
 

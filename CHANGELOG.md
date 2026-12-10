@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The profit panel shows how many of the crafted item are on the Auction House next to sold per day: listed in
+  the last scan and the average of the last 7 days (`3.5 · 45 (Ø 38)`), from CraftProfit's own scans.
+  Soulbound items say so. The panel's tooltip adds how old the last scan is and how many scans the average has.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

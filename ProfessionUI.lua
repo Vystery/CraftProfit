@@ -845,6 +845,59 @@ local function LayoutPanel(p)
 	p.cpStatsShown = nStats
 end
 
+---------------------------------------------------------------------------
+-- Auction House stock of the crafted item
+---------------------------------------------------------------------------
+-- What can be bought is known from the scans; sold per day is only guessed from listings that disappeared
+-- between scans (expired and cancelled ones count too). The panel shows both on one row.
+
+local STOCK_DAYS = 7
+
+local function StockOf(itemID)
+	return CP.Scanner and CP.Scanner:GetListedStock(itemID, STOCK_DAYS)
+end
+
+local function IsSoulbound(itemID)
+	return CP.Tooltip and CP.Tooltip:IsUnsellable(itemID) or false
+end
+
+-- Average listings: whole units from 100 up, one decimal below ("38", "2.5").
+local function FormatAverage(value)
+	if value >= 100 then return string.format("%d", math.floor(value + 0.5)) end
+	local text = string.format("%.1f", value):gsub("%.0$", "")
+	return text
+end
+
+-- "45 (Ø 38)": listed in the last scan, and the average over the last 7 days.
+local function StockText(itemID)
+	if not itemID then return Gray("\226\128\148") end
+	if IsSoulbound(itemID) then return Gray("soulbound") end
+	local stock = StockOf(itemID)
+	if not stock then return Gray("no scan") end
+	local text = Body(tostring(stock.last))
+	if stock.average then
+		text = text .. Muted(" (\195\152 " .. FormatAverage(stock.average) .. ")")
+	end
+	return text
+end
+
+-- The same in the panel's tooltip, with how old the last scan is and how many scans the average has.
+local function AddStockLines(itemID)
+	if not itemID or IsSoulbound(itemID) then return end
+	local stock = StockOf(itemID)
+	if not stock then
+		GameTooltip:AddLine("On the Auction House: no scan has seen this item yet (CraftProfit's own scan).", 0.6, 0.6, 0.6, true)
+		return
+	end
+	local age = stock.lastTime and (time() - stock.lastTime) or nil
+	GameTooltip:AddDoubleLine("On the AH, last scan (" .. CP:FormatAge(age) .. ")", tostring(stock.last),
+		0.8, 0.8, 0.8, 1, 1, 1)
+	local average = stock.average and FormatAverage(stock.average) or "-"
+	-- weighted by time: a count holds until the next scan that saw a change (Scanner:GetAverageListed)
+	GameTooltip:AddDoubleLine(string.format("On the AH, \195\152 last %d days", STOCK_DAYS), average,
+		0.8, 0.8, 0.8, 1, 1, 1)
+end
+
 local function CreatePanel(form)
 	local p = CP:HideFromGamepad(CreateFrame("Frame", "CraftProfitPanel", form))
 	p:SetSize(PANEL_MAX_WIDTH, PANEL_HEIGHT)
@@ -898,7 +951,7 @@ local function CreatePanel(form)
 	p.CostLabel, p.Cost = StatRow("Total craft cost")
 	p.SaleLabel, p.Sale = StatRow("Expected sale price")
 	p.AltLabel, p.Alt = StatRow("Vendor net")   -- the other way to sell: vendor net, or AH net when the vendor leads
-	p.SoldLabel, p.Sold = StatRow("Sold per day")
+	p.SoldLabel, p.Sold = StatRow("Sold per day \194\183 on AH")
 
 	p.Divider = p:CreateTexture(nil, "ARTWORK")
 	p.Divider:SetColorTexture(0.23, 0.18, 0.12, 1)
@@ -974,6 +1027,7 @@ local function CreatePanel(form)
 			GameTooltip:AddDoubleLine("Vendor net", eco.vendorNet and CP:FormatMoney(eco.vendorNet, { sign = true }) or "-", 0.8, 0.8, 0.8, 1, 1, 1)
 			GameTooltip:AddDoubleLine("Sold per day", eco.soldPerDay and string.format("%.1f", eco.soldPerDay) or "-", 0.8, 0.8, 0.8, 1, 1, 1)
 		end
+		AddStockLines(eco.outputItemID)
 		if eco.extra then
 			GameTooltip:AddLine(string.format("Output per craft: %g on average (%g + Master Chef %d%% chance of one more)",
 				eco.quantity, eco.baseQuantity, math.floor(eco.extra * 100 + 0.5)), 1, 1, 1, true)
@@ -1201,7 +1255,8 @@ function UI:UpdateDetail(form, recipeInfo)
 			p.Alt:SetText(Signed(eco.vendorNet))
 		end
 	end
-	p.Sold:SetText(eco.soldPerDay and Body(string.format("%.1f", eco.soldPerDay)) or Gray("\226\128\148"))
+	local soldText = eco.soldPerDay and Body(string.format("%.1f", eco.soldPerDay)) or Gray("\226\128\148")
+	p.Sold:SetText(soldText .. Muted("  \194\183  ") .. StockText(eco.outputItemID))
 
 	if net then
 		local hex = net >= 0 and C.profit or C.loss
