@@ -170,6 +170,8 @@ function Options:Spec()
 		tooltip = "Recipes with a long description and many reagents leave no room for the profit panel inside the recipe details. It then opens in its own small window here. Right suits small screens. If the chosen side would leave the screen, the other one is used.",
 		choices = { { "below", "Below the window" }, { "right", "Right of the window" } } })
 	Add({ kind = "check", key = "showReagentPrices", label = "Reagent prices in recipe details", tooltip = "Show unit price and line total under each reagent." })
+	Add({ kind = "check", key = "batchSounds", label = "Sounds for batches of crafts",
+		tooltip = "When you craft several in a row (the count next to Create, or Create All): a soft sound 30 seconds before the batch ends and a clear one when it is done. Only while you are away, or for batches of 10 minutes or more. /cf sounds test plays both." })
 	Add({ kind = "check", key = "trainerTags", label = "Profit tags at trainers",
 		tooltip = "Show each recipe's profit in the trainer window, so you can see which recipes are worth learning first. The tooltip adds the breakdown and how many crafts pay back the training cost." })
 

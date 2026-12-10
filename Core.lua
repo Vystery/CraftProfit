@@ -24,6 +24,7 @@ CP.defaults = {
 	showReagentPrices = true,
 	showPanel = true,
 	panelDock = "below",          -- where the profit panel goes when the recipe pane has no room: below | right
+	batchSounds = true,           -- a sound before and at the end of a batch of crafts, while away or for long batches (BatchSounds.lua)
 	sortByProfit = false,
 	showUnlearned = false,        -- recipe list: also the open profession's unlearned recipes (ProfitList.lua, Unlearned.lua)
 	recipeList = "groups",        -- profession recipe list: groups (Blizzard's categories) | flat (one list, Favorites on top)
@@ -1083,6 +1084,7 @@ local function PrintHelp()
 	CP:Print("  /cf dock below | right - where the profit panel goes when the recipe has no room for it")
 	CP:Print("  /cf trainer - toggle profit tags in the profession trainer window (/cf trainer check lists what each service matched)")
 	CP:Print("  /cf craft - toggle pricing craftable reagents at their own craft cost")
+	CP:Print("  /cf sounds [test] - toggle the sounds for batches of crafts (test: play both)")
 	CP:Print("  /cf cut <percent> - auction house cut used for net profit")
 	CP:Print("  /cf basis min | market - sale price basis for own scans (market = depth value)")
 	CP:Print("  /cf options - open the settings panel")
@@ -1201,6 +1203,13 @@ local function HandleSlash(input)
 		else
 			CP:SetSetting("trainerTags", not CP.settings.trainerTags)
 			CP:Print("trainer profit tags %s", CP.settings.trainerTags and "on" or "off")
+		end
+	elseif cmd == "sounds" then
+		if rest:lower() == "test" then
+			CP.BatchSounds:Test()
+		else
+			CP:SetSetting("batchSounds", not CP.settings.batchSounds)
+			CP:Print("sounds for batches of crafts %s", CP.settings.batchSounds and "on" or "off")
 		end
 	elseif cmd == "craft" then
 		CP:SetSetting("craftIntermediates", not CP.settings.craftIntermediates)

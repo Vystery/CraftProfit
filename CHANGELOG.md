@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New: sounds for batches of crafts. Crafting several in a row (the count next to Create, or Create All), a soft
+  sound plays 30 seconds before the batch ends and a clear one when it is done, while you are away or when the
+  batch takes 10 minutes or more. A single craft or a stopped batch makes no sound. Options > Profession window >
+  Sounds for batches of crafts, or /cf sounds (/cf sounds test plays both).
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

@@ -53,6 +53,9 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
 - **Craft reagents I can make**: reagents you have a recipe for (Bolt of Woolen Cloth, for example) are
   priced at their own craft cost when that is cheaper than buying. This also works through chains, for
   example ore → bar → tube → finished item. Open each profession once so its recipes are known.
+- **Batch sounds**: crafting several in a row (the count next to Create, or Create All), a soft sound plays 30
+  seconds before the batch ends and a clear one when it is done, but only while you are away or for batches of 10
+  minutes or more. Turn it off in Options > Profession window or with `/cf sounds`; `/cf sounds test` plays both.
 - **Shopping list**: click **Shop** in the profit panel to add the recipe (times the craft count next to
   Create; right-click takes it off). At the Auction House a panel beside it lists every reagent the list needs,
   how many you already have (bags, bank, and AH purchases still in the mail), and what the rest costs. **Search all** shows every reagent you
@@ -106,6 +109,7 @@ The older `/cp` still works for every command.
 /cf dock <side>      below | right: where the profit panel goes when the recipe has no room for it
 /cf trainer          toggle profit tags at profession trainers (/cf trainer check lists the matches)
 /cf craft            toggle pricing reagents at their own craft cost
+/cf sounds [test]    toggle the sounds for batches of crafts (test: play both)
 /cf cut <percent>    Auction House cut used for net profit
 /cf basis min|market sale price from your scans: lowest buyout, or market (depth value, else median of recent scans)
 /cf tooltip          toggle the tooltip block
