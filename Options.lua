@@ -160,6 +160,9 @@ function Options:Spec()
 		choices = { { "groups", "By category" }, { "flat", "One list" } } })
 	Add({ kind = "check", key = "showUnlearned", label = "Show unlearned recipes", onSet = function() CP.UI:RefreshProfitList(nil, true) end,
 		tooltip = "Also list the recipes of the open profession you have not learned yet, below the divider: grey, with a padlock. Click one to see its reagents, cost and profit, and where to learn it (trainers and vendors CraftPath recorded, when CraftPath is installed)." })
+	Add({ kind = "choice", key = "profitPer", label = "Profit per",
+		tooltip = "What the recipe tags show and what Sort recipes by profit and Only show profitable recipes use: the profit of one craft, or the profit per minute or hour of crafting, from the recipe's cast time (plus the time to craft reagents priced as crafted, with Craft reagents I can make on). Recipes with a long cooldown (Mooncloth) keep the profit per piece, marked with a clock. The profit panel keeps the profit of one craft and shows the rate next to Net profit; its tooltip has the craft time.",
+		choices = { { "craft", "Craft" }, { "minute", "Minute of crafting" }, { "hour", "Hour of crafting" } } })
 	Add({ kind = "check", key = "sortByProfit", label = "Sort recipes by profit", onSet = function(v) CP.UI:SetSortByProfit(v) end,
 		tooltip = "Within each category, list the most profitable recipes first." })
 	Add({ kind = "check", key = "profitableOnly", label = "Only show profitable recipes", onSet = function(v) CP.UI:SetProfitableOnly(v) end,

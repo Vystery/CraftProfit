@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- New: profit per minute or per hour of crafting. The recipe tags, Sort by profit and Profitable only can use it
+  instead of the profit of one craft: Filter menu (Profit per minute / Profit per hour), Options > Profession
+  window > Profit per, or /cf per craft | minute | hour. The time is the recipe's cast time (at least a global
+  cooldown), plus the time to craft reagents priced as crafted with Craft reagents I can make on. Recipes with
+  a long cooldown (Mooncloth), and recipes using a reagent made with one, keep the profit per piece, marked with
+  a clock. The profit panel shows the rate next to Net profit, and its tooltip the craft time.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

@@ -1452,9 +1452,9 @@ local function DrawRow(row, r, selected)
 	local tagWidth = 0
 	if CP.settings.showRowTags then
 		local eco = UI:GetEco(r.recipeID)
-		local net, margin = UI:DisplayNet(eco)
+		local net, margin, perPiece = UI:ListNet(eco)
 		if not (eco and not eco.error and not eco.outputItemID and net == nil) then
-			row.Tag:SetText(UI:TagText(net, margin))
+			row.Tag:SetText(UI:TagText(net, margin, perPiece))
 			row.Tag:Show()
 			tagWidth = (row.Tag:GetStringWidth() or 0) + 10
 		end

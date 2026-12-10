@@ -28,6 +28,7 @@ CP.defaults = {
 	showUnlearned = false,        -- recipe list: also the open profession's unlearned recipes (ProfitList.lua, Unlearned.lua)
 	recipeList = "groups",        -- profession recipe list: groups (Blizzard's categories) | flat (one list, Favorites on top)
 	profitableOnly = false,       -- profession list shows only recipes with a craft profit above zero
+	profitPer = "craft",          -- recipe tags, sort and profitable only use the profit per: craft | minute | hour (CraftTime.lua)
 	craftIntermediates = false,   -- price reagents you can craft (learned recipe) at their own craft cost
 	craftOnlyWhenCheaper = true,  -- ...but only when that beats the buy price
 	scanButton = true,
@@ -214,6 +215,7 @@ local function InitDB()
 	db.recipeCache = db.recipeCache or {} -- recipeID -> compact schematic, so costs work before a profession is opened
 	db.learned = db.learned or {}   -- charKey -> { recipeID = true } learned recipes seen on that character
 	db.realms = db.realms or {}     -- realmKey -> { prices, history, ladders, mv, purchases, lastScan }
+	db.cooldownRecipes = db.cooldownRecipes or {} -- recipeID -> true: recipes seen with a long cooldown (CraftTime.lua)
 	ApplyDefaults(db.settings, CP.defaults)
 	db.settings.masterChef = nil -- an option of test builds: Master Chef points are read from the legacy tree
 	CP.db = db
@@ -566,7 +568,7 @@ function CP:PackDB(db)
 	local out = { packed = PACK_VERSION, packedAt = now, version = db.version, settings = db.settings, realms = {}, learned = {},
 		shareImported = db.shareImported, shopping = db.shopping, shoppingMail = db.shoppingMail, blocked = db.blocked,
 		relay = db.relay, reports = db.reports, reportIds = db.reportIds, closes = db.closes, listGuard = db.listGuard,
-		legacyProbe = db.legacyProbe, probes = db.probes, recipeItems = db.recipeItems }
+		legacyProbe = db.legacyProbe, probes = db.probes, recipeItems = db.recipeItems, cooldownRecipes = db.cooldownRecipes }
 	local v = {}
 	for id, price in pairs(db.vendor or {}) do v[#v + 1] = Enc(id) .. "." .. Enc(price) end
 	out.vendor = Chunks(v)
@@ -651,7 +653,7 @@ function CP:UnpackDB(p)
 	local db = { version = p.version, settings = p.settings or {}, vendor = {}, learned = {}, recipeCache = {}, realms = {},
 		shareImported = p.shareImported, shopping = p.shopping, shoppingMail = p.shoppingMail, blocked = p.blocked,
 		relay = p.relay, reports = p.reports, reportIds = p.reportIds, closes = p.closes, listGuard = p.listGuard,
-		legacyProbe = p.legacyProbe, probes = p.probes, recipeItems = p.recipeItems }
+		legacyProbe = p.legacyProbe, probes = p.probes, recipeItems = p.recipeItems, cooldownRecipes = p.cooldownRecipes or {} }
 	Each(p.vendor, function(e)
 		local id, price = e:match("^(%w+)%.(%w+)$")
 		if id then db.vendor[Dec(id)] = Dec(price) end
@@ -858,6 +860,8 @@ local function AdoptCraftProfitDB(loaded, provisional, reason)
 		for k, v in pairs(provisional.recipeItems) do if loaded.recipeItems[k] == nil then loaded.recipeItems[k] = v end end
 	end
 	if provisional.probes and not loaded.probes then loaded.probes = provisional.probes end
+	-- cooldown recipes (CraftTime.lua): the ones seen this session join the saved ones
+	loaded.cooldownRecipes = M.Union(loaded.cooldownRecipes or {}, provisional.cooldownRecipes)
 	if provisional.listGuard and provisional.listGuard ~= loaded.listGuard then
 		loaded.listGuard = loaded.listGuard or {}
 		for key, guard in pairs(provisional.listGuard) do loaded.listGuard[key] = guard end
@@ -1059,8 +1063,9 @@ local function PrintStatus()
 	if CP.Share then CP:Print(CP.Share:Status()) end
 	local crafts = 0
 	for _ in pairs(CP.crafts or {}) do crafts = crafts + 1 end
-	CP:Print("AH cut %d%%, sale basis %s, net shown %s, sort by profit %s, profitable only %s, craft intermediates %s (%d craftable items known), trainer tags %s.",
+	CP:Print("AH cut %d%%, sale basis %s, net shown %s, profit per %s, sort by profit %s, profitable only %s, craft intermediates %s (%d craftable items known), trainer tags %s.",
 		math.floor(CP.settings.ahCut * 100 + 0.5), CP.settings.saleBasis, CP.settings.netBasis or "ah",
+		CP.settings.profitPer or "craft",
 		CP.settings.sortByProfit and "on" or "off", CP.settings.profitableOnly and "on" or "off",
 		CP.settings.craftIntermediates and "on" or "off", crafts,
 		CP.settings.trainerTags and "on" or "off")
@@ -1078,6 +1083,7 @@ local function PrintHelp()
 	CP:Print("  /cf tsm sale | cost | sold <TSM price string> - any TSM price string (the options list every TSM source)")
 	CP:Print("  /cf sort - toggle sort recipes by profit (/cf sort retry: CraftProfit's recipe list again where the game closed the window on a click)")
 	CP:Print("  /cf profit - toggle listing only profitable crafts")
+	CP:Print("  /cf per craft | minute | hour - recipe tags, sort and profitable only by profit per craft, or per minute / hour of crafting")
 	CP:Print("  /cf tag profit | margin | both - what the recipe rows show")
 	CP:Print("  /cf net ah | vendor - show profit for selling on the AH or to a vendor")
 	CP:Print("  /cf dock below | right - where the profit panel goes when the recipe has no room for it")
@@ -1167,6 +1173,14 @@ local function HandleSlash(input)
 	elseif cmd == "profit" then
 		CP.UI:SetProfitableOnly(not CP.settings.profitableOnly)
 		CP:Print("profitable only %s", CP.settings.profitableOnly and "on" or "off")
+	elseif cmd == "per" then
+		local per = rest:lower()
+		if per == "craft" or CP.CraftTime.UNITS[per] then
+			CP.CraftTime:SetUnit(per)
+			CP:Print("recipe tags and sorting now use the profit per %s", per)
+		else
+			CP:Print("usage: /cf per craft | minute | hour (now %s)", tostring(CP.settings.profitPer or "craft"))
+		end
 	elseif cmd == "tag" then
 		local mode = rest:lower()
 		if mode == "profit" or mode == "margin" or mode == "both" then

@@ -40,6 +40,12 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   window's Filter menu, the panel checkbox, or `/cf sort`.
 - **Profitable only**: show only recipes with a craft profit above zero (losses, break-even and missing prices are hidden). Toggle it
   in the Filter menu, the options, or `/cf profit`.
+- **Profit per minute / hour**: the recipe tags, **Sort by profit** and **Profitable only** can use the profit
+  per minute or per hour of crafting instead of the profit of one craft. The time is the recipe's cast time (at
+  least a global cooldown), plus the time to craft reagents priced as crafted when **Craft reagents I can make**
+  is on. Recipes with a long cooldown (Mooncloth) keep the profit per piece, marked with a clock. Pick it in the
+  Filter menu (Profit per minute / Profit per hour), Options > Profession window > Profit per, or `/cf per`.
+  The profit panel shows the rate next to Net profit, and its tooltip the craft time.
 - **One list**: Options > Profession window > Recipe list. All recipes in one list without category headers;
   Favorites stay on top, unlearned recipes last under "Unlearned".
 - **Unlearned recipes**: Options > Profession window > Show unlearned recipes. Every recipe of the profession
@@ -101,6 +107,7 @@ The older `/cp` still works for every command.
 /cf sort             toggle sort by profit
 /cf sort retry       sort again where CraftProfit stepped aside after the game closed the window on a click
 /cf profit           toggle listing only profitable crafts
+/cf per <unit>       craft | minute | hour: profit per craft, or per minute / hour of crafting for tags and sorting
 /cf tag <mode>       profit | margin | both
 /cf net <basis>      ah | vendor: which profit tags, sorting and the panel lead with
 /cf dock <side>      below | right: where the profit panel goes when the recipe has no room for it

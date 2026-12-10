@@ -19,6 +19,7 @@ Tooltip.lua
 Blocked.lua
 Net.lua
 Calculator.lua
+CraftTime.lua
 ProfessionUI.lua
 ProfitList.lua
 Shopping.lua

@@ -5,6 +5,7 @@
 --   * "Profit (Auction House):" (or "(Vendor):", per the netBasis setting) section in the recipe details
 --   * optional sort-by-profit within categories (Filter dropdown, panel checkbox, /cf sort): ProfitList.lua
 --   * optional profitable-only filter (Filter dropdown, options, /cf profit): ProfitList.lua
+--   * optional profit per minute / hour for tags, sort and filter (Filter dropdown, options, /cf per): CraftTime.lua
 
 local _, CP = ...
 local UI = {}
@@ -60,8 +61,18 @@ function UI:DisplayNet(eco)
 	return CP.Calc:PickNet(eco)
 end
 
+-- Net and margin the recipe list works with: the tags, "Sort by profit" and "Profitable only". That is the
+-- net of one craft, or with the "Profit per" setting the net per minute or hour of crafting (CraftTime.lua).
+-- Third return: true when a cooldown recipe's profit per piece stands in for the rate.
+function UI:ListNet(eco)
+	local net, margin = self:DisplayNet(eco)
+	if self.override or not CP.CraftTime then return net, margin, false end
+	local listNet, perPiece = CP.CraftTime:ListNet(eco, net)
+	return listNet, margin, perPiece
+end
+
 function UI:GetNet(recipeID)
-	return (self:DisplayNet(self:GetEco(recipeID)))
+	return (self:ListNet(self:GetEco(recipeID)))
 end
 
 -- Reagent unit price for the slot lines; an override can supply its own (e.g. pricing self-crafted
@@ -97,8 +108,13 @@ local function EnsureRowWidgets(row)
 	if row.cpMargin then row.cpMargin:Hide() end -- widget from an older version
 end
 
+-- Marks a tag that shows a cooldown recipe's profit per piece among tags showing profit per minute / hour.
+local COOLDOWN_ICON = " |TInterface\\Icons\\INV_Misc_PocketWatch_01:0|t"
+local COOLDOWN_ICON_WIDTH = 14
+
 -- Tag text for a net / margin pair according to the rowTag setting (shared with the trainer tags).
-function UI:TagText(net, margin)
+-- perPiece: the net is a cooldown recipe's profit per piece (see UI:ListNet), marked with a clock.
+function UI:TagText(net, margin, perPiece)
 	if not net then return Gray("\226\128\148") end -- em dash
 	local hex = net >= 0 and C.profit or C.loss
 	local mode = CP.settings.rowTag or "profit"
@@ -110,12 +126,13 @@ function UI:TagText(net, margin)
 	elseif mode == "both" then
 		text = profit .. (pct and ("  " .. Muted(pct)) or "")
 	end
+	if perPiece then text = text .. COOLDOWN_ICON end
 	return text
 end
 
 local function RowTagText(eco)
-	local net, margin = UI:DisplayNet(eco)
-	return UI:TagText(net, margin)
+	local net, margin, perPiece = UI:ListNet(eco)
+	return UI:TagText(net, margin, perPiece), perPiece
 end
 
 function UI:UpdateRow(row, node)
@@ -137,8 +154,10 @@ function UI:UpdateRow(row, node)
 		return
 	end
 	local tagWidth = TAG_WIDTH[CP.settings.rowTag or "profit"] or TAG_WIDTH.profit
+	local tagText, perPiece = RowTagText(eco)
+	if perPiece then tagWidth = tagWidth + COOLDOWN_ICON_WIDTH end
 	row.cpProfit:SetWidth(tagWidth)
-	row.cpProfit:SetText(RowTagText(eco))
+	row.cpProfit:SetText(tagText)
 	row.cpProfit:Show()
 
 	row.cpProfit:ClearAllPoints()
@@ -792,6 +811,16 @@ end
 -- Shows as many stat rows as the height allows; the checkboxes only once all four rows fit.
 -- A "strip" panel (see PlaceBelowContent) is one line: Net profit, value, Shop.
 local PANEL_HEADER_H = 24
+-- "Net profit", with the rate after it (p.cpRateText, set by UI:UpdateDetail) unless the panel is down to its
+-- one-line layout: there the label would run into the value next to the Shop button.
+local function ApplyNetLabel(p)
+	local label = CP:Color(C.label, "Net profit")
+	if p.cpRateText and p.cpMode ~= "strip" then
+		label = label .. "  " .. p.cpRateText
+	end
+	p.NetLabel:SetText(label)
+end
+
 local function LayoutPanel(p)
 	if CapPanelHeight(p) then return end
 	if p.cpMode == "strip" then
@@ -806,9 +835,11 @@ local function LayoutPanel(p)
 		p.CraftCheck:Hide()
 		p.VendorCheck:Hide()
 		p.cpStatsShown = 0
+		ApplyNetLabel(p)
 		return
 	end
 	SetStripMode(p, false)
+	ApplyNetLabel(p)
 	FitHeader(p)
 	local h = p:GetHeight() or PANEL_HEIGHT
 	local fixed = PANEL_HEADER_H + 8 + 18 + 2 -- section label, divider gap, net row, bottom
@@ -843,6 +874,45 @@ local function LayoutPanel(p)
 	p.CraftCheck:SetShown(showChecks)
 	p.VendorCheck:SetShown(showChecks)
 	p.cpStatsShown = nStats
+end
+
+-- With "Profit per" minute / hour, the rate shown after "Net profit": "+2.7s/min". nil without one: the
+-- panel itself keeps the profit of one craft, and a cooldown recipe gets no rate.
+local function RateText(eco, net)
+	-- a companion addon's override defines its own net (as in UI:ListNet)
+	if UI.override then return nil end
+	local unit = CP.CraftTime and CP.CraftTime:Unit()
+	if not unit or not net then return nil end
+	local rate, perPiece = CP.CraftTime:ListNet(eco, net)
+	if not rate or perPiece then return nil end
+	local hex = rate >= 0 and C.profit or C.loss
+	return CP:Color(hex, CP:FormatMoneyShort(rate, { sign = true }) .. unit.suffix)
+end
+
+-- Craft time lines in the panel's tooltip: one craft, the crafted reagents' share, and the rate when chosen.
+local function AddCraftTimeLines(eco)
+	local craftTime = CP.CraftTime
+	if not craftTime then return end
+	if craftTime:LimitedByCooldown(eco.recipeID, eco) then
+		GameTooltip:AddLine("Cooldown recipe: the list shows its profit per piece, not per minute or hour.", 1, 1, 1, true)
+		return
+	end
+	local perCraft = craftTime:CraftSeconds(eco.recipeID)
+	if not perCraft then return end -- no spell data yet
+
+	local text = string.format("Craft time: %.1f s", perCraft)
+	local total, reagentSeconds = craftTime:TotalSeconds(eco.recipeID, eco)
+	if reagentSeconds and reagentSeconds > 0 then
+		text = text .. string.format(" + %.1f s crafting reagents", reagentSeconds)
+	end
+	GameTooltip:AddLine(text, 1, 1, 1)
+
+	local unit = not UI.override and craftTime:Unit() -- an override's net is its own (as in UI:ListNet)
+	local net = UI:DisplayNet(eco)
+	local rate = unit and craftTime.Rate(net, total, unit.seconds)
+	if rate then
+		GameTooltip:AddLine(string.format("Profit per %s: %s", unit.name, CP:FormatMoney(rate, { sign = true })), 1, 1, 1)
+	end
 end
 
 local function CreatePanel(form)
@@ -989,6 +1059,7 @@ local function CreatePanel(form)
 		elseif eco.outputItemID and not eco.vendorPending then
 			GameTooltip:AddLine("Vendors do not buy this item.", 0.6, 0.6, 0.6)
 		end
+		AddCraftTimeLines(eco)
 		GameTooltip:AddLine(" ")
 		for _, r in ipairs(eco.reagents or {}) do
 			local name = r.itemID and C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(r.itemID)
@@ -1215,6 +1286,8 @@ function UI:UpdateDetail(form, recipeInfo)
 	else
 		p.Net:SetText(Gray("\226\128\148"))
 	end
+	p.cpRateText = RateText(eco, net)
+	ApplyNetLabel(p)
 
 	p.SortCheck:SetChecked(CP.settings.sortByProfit and true or false)
 	p.CraftCheck:SetChecked(CP.settings.craftIntermediates and true or false)
@@ -1386,6 +1459,15 @@ function UI:Setup()
 			rootDescription:CreateCheckbox("Vendor net",
 				function() return CP.settings.netBasis == "vendor" end,
 				function() CP:SetSetting("netBasis", CP.settings.netBasis == "vendor" and "ah" or "vendor") end)
+			-- Profit per minute / hour: two entries that act like a choice. Ticking one switches the other
+			-- off, unticking it goes back to the profit per craft.
+			local function AddProfitPer(per, text)
+				rootDescription:CreateCheckbox(text,
+					function() return CP.settings.profitPer == per end,
+					function() CP.CraftTime:SetUnit(CP.settings.profitPer == per and "craft" or per) end)
+			end
+			AddProfitPer("minute", "Profit per minute")
+			AddProfitPer("hour", "Profit per hour")
 		end)
 	end
 
