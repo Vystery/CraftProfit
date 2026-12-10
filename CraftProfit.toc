@@ -16,6 +16,7 @@ PriceSources.lua
 Scanner.lua
 Share.lua
 Tooltip.lua
+Advice.lua
 Blocked.lua
 Net.lua
 Calculator.lua

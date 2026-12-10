@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Item tooltips say what to do with an item. Sell on the AH or to a vendor: the AH only when, after the cut, it
+  brings at least 10% more than a vendor and on average 1000 or more were listed over the last 7 days.
+  Processing: on a material, what one unit is worth in each of your recipes that makes a reagent from it (and
+  every cooking recipe), against selling it raw, then "Process: …" or "Sell raw" (processing also wins when it
+  earns 3 gold per hour of crafting more than selling raw). Make or buy: on an item you can craft,
+  buying it against crafting it from your own or from bought reagents. Options > Tooltips: a switch for each,
+  and the share, listings and gold per hour.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

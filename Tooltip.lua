@@ -84,6 +84,7 @@ function Tooltip:Lines(itemID, stack)
 	self:AddVerdictLines(lines, itemID, mult)
 	self:AddBreakEvenLine(lines, itemID, mult)
 	self:AddRecipeLines(lines, itemID)
+	if CP.Advice then CP.Advice:AddLines(lines, itemID) end -- sell, make or buy, processing (Advice.lua)
 	return lines
 end
 
@@ -306,7 +307,8 @@ local function ShiftDown() return type(IsShiftKeyDown) == "function" and IsShift
 -- Which lines the block shows (options: Tooltips). Each kind of line has its own setting; with a key chosen
 -- under "Show more only while holding", everything but the price waits for that key.
 Tooltip.KINDS = { price = "tooltipPrice", age = "tooltipAge", depth = "tooltipDepth", ownscan = "tooltipOwnScan",
-	normal = "tooltipNormal", now = "tooltipNow", breakeven = "tooltipBreakEven", stack = "tooltipStack", recipe = "tooltipRecipe" }
+	normal = "tooltipNormal", now = "tooltipNow", breakeven = "tooltipBreakEven", stack = "tooltipStack", recipe = "tooltipRecipe",
+	sell = "tooltipSell", makebuy = "tooltipMakeOrBuy", process = "tooltipProcess" }
 local MODIFIER_DOWN = {
 	shift = function() return type(IsShiftKeyDown) == "function" and IsShiftKeyDown() end,
 	ctrl = function() return type(IsControlKeyDown) == "function" and IsControlKeyDown() end,

@@ -191,6 +191,18 @@ function Options:Spec()
 	Line("tooltipOwnScan", "Own scan price", "With Auctionator or TSM as the price source: CraftProfit's own scan price as a second opinion.")
 	Line("tooltipNormal", "Normal price", "The median of the last 7 days (or how many days it has learned so far).")
 	Line("tooltipNow", "Cheap or high now", "Today's price against the normal price.")
+	Line("tooltipSell", "Sell on the AH or to a vendor", "Whether the item brings more on the Auction House (after the cut) or from a vendor. The AH only when it brings at least the share set below more, and only for markets with enough listings.")
+	Line("tooltipProcess", "Processing materials", "On a material (cloth, leather, ore, meat): what one unit is worth processed by each of your recipes that makes a reagent from it (and every cooking recipe), against selling it raw, with the craft's profit per hour; then whether to process it or sell it raw.")
+	Line("tooltipMakeOrBuy", "Make or buy", "On an item you can craft: buying it on the AH against crafting it from your own reagents (each worth what it brings sold raw) and from bought reagents.")
+	Add({ kind = "choice", key = "sellThreshold", label = "AH or processing must bring more by", sub = true, parent = "tooltip",
+		tooltip = "Sell on the AH (or process a material) only when that brings at least this much more than a vendor (or selling raw): for a few percent, posting and waiting is not worth it.",
+		choices = { { 0, "any amount" }, { 5, "5%" }, { 10, "10%" }, { 20, "20%" }, { 30, "30%" }, { 50, "50%" } } })
+	Add({ kind = "choice", key = "sellMinListed", label = "Sell on the AH only with listings", sub = true, parent = "tooltip",
+		tooltip = "Say Sell on the AH only when on average at least this many of the item were listed in the last 7 days (CraftProfit's own scans): a small market may not buy it.",
+		choices = { { 0, "any market" }, { 100, "100 on average" }, { 500, "500 on average" }, { 1000, "1000 on average" }, { 2000, "2000 on average" } } })
+	Add({ kind = "choice", key = "processGoldPerHour", label = "Or processing earns per hour", sub = true, parent = "tooltip",
+		tooltip = "Also advise processing a material when that earns at least this much more per hour of crafting than selling it raw, even below the share above.",
+		choices = { { 0, "off" }, { 1, "1 gold" }, { 3, "3 gold" }, { 5, "5 gold" }, { 10, "10 gold" } } })
 	Line("tooltipBreakEven", "Break-even", "For a reagent of the recipe open in the profession window: the most it may cost before the craft stops paying.")
 	Line("tooltipRecipe", "Recipe items", "On a pattern, plans, schematic or formula: what the recipe it teaches costs to craft, what the crafted item is worth on the Auction House (N/A when it is BoP) and the profit. Found by the recipe's name, so the first recipe item you hover in a session can take a moment.")
 	Line("tooltipStack", "Stack totals", "For a stack in your bags: a line saying Shift shows the prices for the whole stack, and Shift doing that.")

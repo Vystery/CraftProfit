@@ -60,6 +60,11 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   page a line under the quantity box says how many the list still needs. `/cf shop` prints the list, `/cf shop clear` empties it.
 - **Item tooltips**: the auction price CraftProfit uses for an item, where it comes from and how old it is.
   Items read by the depth scan also show their **depth value** (see below). Turn it off with `/cf tooltip`.
+  Three lines say what to do with an item: **sell on the AH or to a vendor** (the AH only when it brings at least
+  10% more after the cut and the market has enough listings), **processing** a material (what one unit is worth
+  in each of your recipes that makes a reagent from it, and every cooking recipe, against selling it raw, then
+  "Process: …" or "Sell raw"), and **make or buy** for items you can craft (`*` marks a vendor price). Each has
+  its own switch: Options > Tooltips > Sell on the AH or to a vendor, Processing materials, Make or buy.
   Options > Tooltips has a switch for every line (title, auction price, scan age, depth value, own scan
   price, normal price, cheap or high now, break-even, stack totals), and **Show more only while holding**:
   pick Shift, Ctrl or Alt and the tooltip shows only the auction price until you hold that key.
