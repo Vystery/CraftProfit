@@ -44,6 +44,7 @@ CP.defaults = {
 	tooltipNormal = true,         -- 7-day normal price
 	tooltipNow = true,            -- cheap / high verdict
 	tooltipBreakEven = true,      -- break-even for the open recipe
+	tooltipRecipeSpell = true,    -- recipe spell tooltips (WhatsTraining, chat links): craft cost and profit (Trainer.lua)
 	tooltipRecipe = true,         -- on recipe items: craft cost, crafted item worth and profit of the recipe taught
 	tooltipStack = true,          -- stack line, Shift for stack totals
 	tooltipModifier = "none",     -- none | shift | ctrl | alt: every line but the price waits for that key

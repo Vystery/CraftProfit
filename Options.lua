@@ -191,6 +191,8 @@ function Options:Spec()
 	Line("tooltipOwnScan", "Own scan price", "With Auctionator or TSM as the price source: CraftProfit's own scan price as a second opinion.")
 	Line("tooltipNormal", "Normal price", "The median of the last 7 days (or how many days it has learned so far).")
 	Line("tooltipNow", "Cheap or high now", "Today's price against the normal price.")
+	Add({ kind = "check", key = "tooltipRecipeSpell", label = "Recipe spells", sub = true, parent = "tooltip",
+		tooltip = "On a recipe's spell tooltip outside the trainer (WhatsTraining's list, a recipe linked in chat): what it costs to craft and what it makes on the Auction House and from a vendor, learned or not. The trainer window has its own lines (Profit tags at trainers)." })
 	Line("tooltipBreakEven", "Break-even", "For a reagent of the recipe open in the profession window: the most it may cost before the craft stops paying.")
 	Line("tooltipRecipe", "Recipe items", "On a pattern, plans, schematic or formula: what the recipe it teaches costs to craft, what the crafted item is worth on the Auction House (N/A when it is BoP) and the profit. Found by the recipe's name, so the first recipe item you hover in a session can take a moment.")
 	Line("tooltipStack", "Stack totals", "For a stack in your bags: a line saying Shift shows the prices for the whole stack, and Shift doing that.")

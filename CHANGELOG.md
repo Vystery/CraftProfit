@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Recipe spell tooltips outside the trainer (WhatsTraining's list, a recipe linked in chat) show the same
+  CraftProfit lines as the trainer: craft cost, Auction House net and vendor net, learned or not. Options >
+  Tooltips > Recipe spells.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

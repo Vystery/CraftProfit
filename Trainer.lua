@@ -345,6 +345,51 @@ local function AddTrainerLines(tooltip)
 	tooltip:Show()
 end
 
+-- Recipe spell tooltips anywhere else: WhatsTraining's list, a recipe linked in chat, the spellbook. The same lines
+-- as at the trainer, without the training cost. Option: Tooltips > Recipe spells.
+local isRecipeSpell = {} -- spellID -> true | false (session: a spell does not stop being a recipe)
+
+local function IsRecipeSpell(spellID)
+	local known = isRecipeSpell[spellID]
+	if known == nil then
+		known = RecipeSchematic(spellID) ~= nil
+		isRecipeSpell[spellID] = known
+	end
+	return known
+end
+
+local function AddRecipeSpellLines(tooltip, data)
+	-- GameTooltip for hovered spells, ItemRefTooltip for a recipe link clicked in chat
+	if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+	-- a line of CraftProfit's tooltip lines: the master switch (/cf tooltip) turns it off too
+	local settings = CP.settings
+	if not (settings and settings.tooltip and settings.tooltipRecipeSpell) then return end
+	-- a trainer row adds its own lines (AddTrainerLines)
+	local owner = type(tooltip.GetOwner) == "function" and tooltip:GetOwner() or nil
+	if owner and owner.cpTrainerTag then return end
+	local spellID = data and data.id
+	if not spellID or not IsRecipeSpell(spellID) then return end
+	local lines = Trainer:TooltipLines(nil, spellID)
+	if not lines then return end
+	tooltip:AddLine(" ")
+	tooltip:AddLine("CraftProfit", 1, 0.82, 0)
+	for _, l in ipairs(lines) do
+		tooltip:AddDoubleLine(l[1], l[2] or "", 0.8, 0.8, 0.8, 1, 1, 1)
+	end
+	tooltip:Show() -- fits the tooltip to the added lines
+end
+
+function Trainer:InstallSpellTooltip()
+	local processor = TooltipDataProcessor
+	local spellType = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Spell
+	if self.spellTooltipHook or not (processor and processor.AddTooltipPostCall and spellType) then return end
+	local ok = pcall(processor.AddTooltipPostCall, spellType, function(tooltip, data)
+		local ok2, err = pcall(AddRecipeSpellLines, tooltip, data)
+		if not ok2 then CP:Debug("recipe spell tooltip failed: %s", tostring(err)) end
+	end)
+	if ok then self.spellTooltipHook = true end
+end
+
 function Trainer:InstallTooltip()
 	if self.tooltipHook then return end
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and TooltipDataProcessor.AllTypes then
@@ -415,6 +460,7 @@ end)
 
 CP:RegisterEvent("PLAYER_LOGIN", function()
 	Trainer:InstallTooltip()
+	Trainer:InstallSpellTooltip()
 	if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_TrainerUI") then Trainer:Setup() end
 end)
 

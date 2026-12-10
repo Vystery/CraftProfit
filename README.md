@@ -35,7 +35,8 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   under the profit panel, pick it in the Filter menu, or type `/cf net vendor`.
 - **Profession trainers**: every recipe the trainer offers shows its profit, so you can see which ones are
   worth learning first. Hover a recipe for the breakdown and how many crafts pay back the training cost.
-  Turn it off with `/cf trainer`.
+  Turn it off with `/cf trainer`. The same lines show on a recipe's spell tooltip anywhere else (WhatsTraining's
+  list, a recipe linked in chat), learned or not: Options > Tooltips > Recipe spells.
 - **Sort by profit**: most profitable recipes first within each category. Toggle it in the profession
   window's Filter menu, the panel checkbox, or `/cf sort`.
 - **Profitable only**: show only recipes with a craft profit above zero (losses, break-even and missing prices are hidden). Toggle it
