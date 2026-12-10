@@ -60,8 +60,10 @@ can skip the scan. Pick a specific source in the options or with `/cf source`.
   page a line under the quantity box says how many the list still needs. `/cf shop` prints the list, `/cf shop clear` empties it.
 - **Item tooltips**: the auction price CraftProfit uses for an item, where it comes from and how old it is.
   Items read by the depth scan also show their **depth value** (see below). Turn it off with `/cf tooltip`.
+  Items vendors sell also show what a vendor sells them for, with the pack size for items sold in packs
+  (`Vendor sells it for  20c for 5 (4c each)`).
   Options > Tooltips has a switch for every line (title, auction price, scan age, depth value, own scan
-  price, normal price, cheap or high now, break-even, stack totals), and **Show more only while holding**:
+  price, normal price, cheap or high now, vendor price, break-even, stack totals), and **Show more only while holding**:
   pick Shift, Ctrl or Alt and the tooltip shows only the auction price until you hold that key.
   Over a stack in your bags, hold **Shift** to see every price as the total for the whole stack.
 - **Depth value**: the lowest buyout is easy to fake. One listing at 2s in front of 500 at 50s makes it 2s.

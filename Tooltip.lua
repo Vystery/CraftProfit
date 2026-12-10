@@ -82,6 +82,7 @@ function Tooltip:Lines(itemID, stack)
 		end
 	end
 	self:AddVerdictLines(lines, itemID, mult)
+	self:AddVendorLine(lines, itemID)
 	self:AddBreakEvenLine(lines, itemID, mult)
 	self:AddRecipeLines(lines, itemID)
 	return lines
@@ -220,6 +221,13 @@ function Tooltip:AddVerdictLines(lines, itemID, mult)
 	end
 end
 
+-- What a vendor sells the item for, per unit and with the pack it comes in (VendorPrices.lua): you cannot buy
+-- fewer than a pack.
+function Tooltip:AddVendorLine(lines, itemID)
+	local text = CP.Vendor and CP.Vendor:BuyText(itemID)
+	if text then lines[#lines + 1] = { "Vendor sells it for", text, kind = "vendor" } end
+end
+
 -- While a recipe is open in the profession window: the most this reagent may cost before the craft stops
 -- paying off (net 0).
 function Tooltip:AddBreakEvenLine(lines, itemID, mult)
@@ -306,7 +314,8 @@ local function ShiftDown() return type(IsShiftKeyDown) == "function" and IsShift
 -- Which lines the block shows (options: Tooltips). Each kind of line has its own setting; with a key chosen
 -- under "Show more only while holding", everything but the price waits for that key.
 Tooltip.KINDS = { price = "tooltipPrice", age = "tooltipAge", depth = "tooltipDepth", ownscan = "tooltipOwnScan",
-	normal = "tooltipNormal", now = "tooltipNow", breakeven = "tooltipBreakEven", stack = "tooltipStack", recipe = "tooltipRecipe" }
+	normal = "tooltipNormal", now = "tooltipNow", breakeven = "tooltipBreakEven", stack = "tooltipStack", recipe = "tooltipRecipe",
+	vendor = "tooltipVendor" }
 local MODIFIER_DOWN = {
 	shift = function() return type(IsShiftKeyDown) == "function" and IsShiftKeyDown() end,
 	ctrl = function() return type(IsControlKeyDown) == "function" and IsControlKeyDown() end,

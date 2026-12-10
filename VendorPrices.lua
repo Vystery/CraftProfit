@@ -88,26 +88,81 @@ local function ReadMerchantItem(index)
 	if numAvailable and numAvailable >= 0 then return nil end
 	stack = (stack and stack > 0) and stack or 1
 	-- kept unrounded: 7c for 5 is 1.4c each, and 1c for 5 must not round to 0
-	return itemID, price / stack
+	return itemID, price / stack, price, stack
 end
 
 function Vendor:Learn()
 	if not CP.db or not GetMerchantNumItems then return end
 	local count = GetMerchantNumItems() or 0
 	local changed = 0
+	CP.db.vendorPacks = CP.db.vendorPacks or {}
 	for i = 1, count do
-		local ok, itemID, unit = pcall(ReadMerchantItem, i)
+		local ok, itemID, unit, price, stack = pcall(ReadMerchantItem, i)
 		if ok and itemID and unit then
 			if CP.db.vendor[itemID] ~= unit then
 				CP.db.vendor[itemID] = unit
 				changed = changed + 1
 			end
+			self:LearnPack(itemID, price, stack)
 		end
 	end
 	if changed > 0 then
 		CP:Debug("learned %d vendor prices", changed)
 		CP:Fire("VENDOR_UPDATED", changed)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Packs
+---------------------------------------------------------------------------
+-- Some items are only sold in packs (Empty Vial: 5 for 20c). You cannot buy fewer than a pack, so the item
+-- tooltip names the pack with the price. Learned at the merchant (db.vendorPacks = { [itemID] = { size, price } }).
+
+Vendor.seedPacks = {
+	[3371] = { 5, 20 }, -- Empty Vial
+}
+
+function Vendor:LearnPack(itemID, price, stack)
+	local packs = CP.db.vendorPacks
+	if stack and stack > 1 then
+		packs[itemID] = { stack, price }
+	else
+		packs[itemID] = nil
+	end
+end
+
+-- Size and price of the pack a vendor sells the item in; nil when it is sold one by one.
+function Vendor:GetPack(itemID)
+	local learned = CP.db and CP.db.vendorPacks and CP.db.vendorPacks[itemID]
+	local pack = learned or self.seedPacks[itemID]
+	if not pack or not pack[1] or pack[1] <= 1 then return nil end
+	return pack[1], pack[2]
+end
+
+-- A unit price for the tooltip. Vendor prices per unit can be fractions of a copper (7c for 5 is 1.4c each), which
+-- CP:FormatMoney would round to whole coppers ("1c", or "0c" for 1c for 5): below 10 copper one decimal is kept.
+local COPPER_ICON = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+
+function Vendor.UnitText(copper)
+	if copper >= 10 then return CP:FormatMoney(copper) end
+	local text = string.format("%.1f", copper):gsub("%.0$", "")
+	return text .. COPPER_ICON
+end
+
+-- The tooltip text of what a vendor sells the item for: "20c for 5 (4c each)" or "10c each"; nil when no
+-- vendor price is known. A well-known price not yet seen at a merchant says "usual".
+function Vendor:BuyText(itemID)
+	local unit, kind = self:GetPrice(itemID)
+	if not unit then return nil end
+	local text
+	local size, packPrice = self:GetPack(itemID)
+	if size then
+		text = string.format("%s for %d (%s each)", CP:FormatMoney(packPrice), size, self.UnitText(unit))
+	else
+		text = self.UnitText(unit) .. " each"
+	end
+	if kind == "seed" then text = text .. " (usual)" end
+	return text
 end
 
 CP:RegisterEvent("MERCHANT_SHOW", function() Vendor:Learn() end)

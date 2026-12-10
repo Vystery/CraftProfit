@@ -44,6 +44,7 @@ CP.defaults = {
 	tooltipNormal = true,         -- 7-day normal price
 	tooltipNow = true,            -- cheap / high verdict
 	tooltipBreakEven = true,      -- break-even for the open recipe
+	tooltipVendor = true,         -- what a vendor sells the item for (with the pack size)
 	tooltipRecipe = true,         -- on recipe items: craft cost, crafted item worth and profit of the recipe taught
 	tooltipStack = true,          -- stack line, Shift for stack totals
 	tooltipModifier = "none",     -- none | shift | ctrl | alt: every line but the price waits for that key
@@ -211,6 +212,7 @@ local function InitDB()
 	db.version = db.version or CP.DB_VERSION
 	db.settings = db.settings or {}
 	db.vendor = db.vendor or {}     -- itemID -> vendor buy price per unit (copper)
+	db.vendorPacks = db.vendorPacks or {} -- itemID -> { size, price of the pack } for items vendors sell in packs
 	db.recipeCache = db.recipeCache or {} -- recipeID -> compact schematic, so costs work before a profession is opened
 	db.learned = db.learned or {}   -- charKey -> { recipeID = true } learned recipes seen on that character
 	db.realms = db.realms or {}     -- realmKey -> { prices, history, ladders, mv, purchases, lastScan }
@@ -566,7 +568,7 @@ function CP:PackDB(db)
 	local out = { packed = PACK_VERSION, packedAt = now, version = db.version, settings = db.settings, realms = {}, learned = {},
 		shareImported = db.shareImported, shopping = db.shopping, shoppingMail = db.shoppingMail, blocked = db.blocked,
 		relay = db.relay, reports = db.reports, reportIds = db.reportIds, closes = db.closes, listGuard = db.listGuard,
-		legacyProbe = db.legacyProbe, probes = db.probes, recipeItems = db.recipeItems }
+		legacyProbe = db.legacyProbe, probes = db.probes, recipeItems = db.recipeItems, vendorPacks = db.vendorPacks }
 	local v = {}
 	for id, price in pairs(db.vendor or {}) do v[#v + 1] = Enc(id) .. "." .. Enc(price) end
 	out.vendor = Chunks(v)
@@ -651,7 +653,7 @@ function CP:UnpackDB(p)
 	local db = { version = p.version, settings = p.settings or {}, vendor = {}, learned = {}, recipeCache = {}, realms = {},
 		shareImported = p.shareImported, shopping = p.shopping, shoppingMail = p.shoppingMail, blocked = p.blocked,
 		relay = p.relay, reports = p.reports, reportIds = p.reportIds, closes = p.closes, listGuard = p.listGuard,
-		legacyProbe = p.legacyProbe, probes = p.probes, recipeItems = p.recipeItems }
+		legacyProbe = p.legacyProbe, probes = p.probes, recipeItems = p.recipeItems, vendorPacks = p.vendorPacks }
 	Each(p.vendor, function(e)
 		local id, price = e:match("^(%w+)%.(%w+)$")
 		if id then db.vendor[Dec(id)] = Dec(price) end
@@ -823,6 +825,7 @@ local function AdoptCraftProfitDB(loaded, provisional, reason)
 	end
 	loaded.settings = M.Settings(loaded.settings or {}, provisional.settings, CP.touched)
 	loaded.vendor = M.Union(loaded.vendor or {}, provisional.vendor, true)
+	loaded.vendorPacks = M.Union(loaded.vendorPacks or {}, provisional.vendorPacks, true) -- packs seen this session win
 	loaded.recipeCache = M.Union(loaded.recipeCache or {}, provisional.recipeCache, true)
 	loaded.learned = loaded.learned or {}
 	for char, set in pairs(provisional.learned or {}) do

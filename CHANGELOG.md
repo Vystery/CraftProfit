@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Item tooltips: what a vendor sells the item for, with the pack size for items only sold in packs ("Vendor
+  sells it for 20c for 5 (4c each)"). Learned at every merchant you open; a well-known price not seen yet says
+  "usual". Options > Tooltips > Vendor price.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own
