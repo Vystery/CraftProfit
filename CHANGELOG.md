@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The profession window's Filter menu has One list (no categories) and Show unlearned recipes, next to Sort by
+  profit and Profitable only, so both can be switched without opening the options.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

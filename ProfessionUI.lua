@@ -1280,6 +1280,18 @@ function UI:SetProfitableOnly(enabled)
 	CP:Fire("FILTER_CHANGED", CP.settings.profitableOnly)
 end
 
+-- "One list" (Options: Recipe list) and "Show unlearned recipes", also switched from the Filter menu. Like the
+-- options window: the setting, then our list rebuilt as asked by the player.
+function UI:SetOneList(enabled)
+	CP:SetSetting("recipeList", enabled and "flat" or "groups")
+	self:RefreshProfitList(nil, true)
+end
+
+function UI:SetShowUnlearned(enabled)
+	CP:SetSetting("showUnlearned", enabled and true or false)
+	self:RefreshProfitList(nil, true)
+end
+
 ---------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------
@@ -1386,6 +1398,16 @@ function UI:Setup()
 			rootDescription:CreateCheckbox("Vendor net",
 				function() return CP.settings.netBasis == "vendor" end,
 				function() CP:SetSetting("netBasis", CP.settings.netBasis == "vendor" and "ah" or "vendor") end)
+			-- every recipe in one list without category headers, Favorites on top
+			rootDescription:CreateCheckbox("One list (no categories)",
+				function() return CP.settings.recipeList == "flat" end,
+				function() UI:SetOneList(CP.settings.recipeList ~= "flat") end)
+			-- recipes not learned yet, with their profit and where to learn them, after the learned ones. This is
+			-- CraftProfit's option (it sits under the CraftProfit title above), not the client's own learned /
+			-- unlearned filter (C_TradeSkillUI.SetShowUnlearned, which Unlearned.lua only reads for /cf unlearned).
+			rootDescription:CreateCheckbox("Show unlearned recipes",
+				function() return CP.settings.showUnlearned and true or false end,
+				function() UI:SetShowUnlearned(not CP.settings.showUnlearned) end)
 		end)
 	end
 
