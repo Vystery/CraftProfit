@@ -60,7 +60,10 @@ end
 
 function List:Active()
 	local s = CP.settings
-	return s and (s.sortByProfit or s.profitableOnly or s.recipeList == "flat" or s.showUnlearned) and true or false
+	if not s then return false end
+	if s.sortByProfit or s.profitableOnly or s.recipeList == "flat" or s.showUnlearned then return true end
+	-- Cheapest XP food first (FoodList.lua), in the Cooking window
+	return CP.FoodList ~= nil and CP.FoodList:Shown()
 end
 
 -- Someone else's list in the window: a linked profession from chat, a guild member's, an NPC's. A click on our
@@ -592,6 +595,8 @@ end
 
 function List:Emit(node, depth)
 	local sort, only = CP.settings.sortByProfit, CP.settings.profitableOnly
+	-- the food list sorts by cost and keeps dishes that sell at a loss: a dish is eaten, not sold
+	if self.foodMode then sort, only = false, false end
 	local items, recipes, had = {}, {}, false
 	local learned, seen = self.learned, {}
 	local favorite, listed = self.favorite, self.listed or {}
@@ -1002,7 +1007,14 @@ function List:BuildTree(dataProvider)
 	end
 	pcall(Survey, root)
 	self.listed, self.learnedCats, self.hasFavorites = listed, learnedCats, hasFavorites
+	self.foodMode = CP.FoodList ~= nil and CP.FoodList:Shown()
 	local items = self:Emit(root, 0)
+	if self.foodMode then
+		-- only learned dishes, one list of its own: unlearned recipes and One list do not apply
+		local ok, arranged = pcall(CP.FoodList.Arrange, CP.FoodList, items, self)
+		if ok then return arranged end
+		CP:Debug("food list: %s", tostring(arranged))
+	end
 	-- the divider stands above the unlearned categories: without one below it, it goes
 	for i = #items, 1, -1 do
 		if items[i].kind == "divider" and (i == 1 or not AnyUnlearned(items, i + 1)) then table.remove(items, i) end
@@ -1454,7 +1466,8 @@ local function DrawRow(row, r, selected)
 		local eco = UI:GetEco(r.recipeID)
 		local net, margin = UI:DisplayNet(eco)
 		if not (eco and not eco.error and not eco.outputItemID and net == nil) then
-			row.Tag:SetText(UI:TagText(net, margin))
+			local foodTag = CP.FoodList and CP.FoodList:TagFor(r.recipeID)
+			row.Tag:SetText(foodTag or UI:TagText(net, margin))
 			row.Tag:Show()
 			tagWidth = (row.Tag:GetStringWidth() or 0) + 10
 		end

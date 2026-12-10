@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Cooking: "Cheapest XP food first" in the Filter menu lists the dishes you can cook that give the experience
+  bonus, cheapest per portion first, with the portion's cost as the tag. While it shows, Sort by profit and
+  Profitable only do not apply and show as off (Filter menu, the profit panel's checkbox, /cf); switching one on
+  from anywhere turns the food list off. Other professions keep them as you set them.
+
 ## 0.6.3
 
 - CraftProfit's recipe list now works however the profession window was opened: with the profession's own

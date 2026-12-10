@@ -101,11 +101,30 @@ function Options:Set(key, value, onSet)
 end
 
 
+-- A checkbox's state: what the setting says, or what the item's own `checked` says (Sort by profit and Profitable
+-- only count as off while Cooking's XP food list shows, as in the Filter menu: UI:SortShown / UI:ProfitableShown).
+function Options:Checked(item)
+	if item.checked then return item.checked() and true or false end
+	return CP.settings[item.key] and true or false
+end
+
+-- A checkbox clicked: an item with its own `set` goes through it (the same call the Filter menu makes), any other
+-- through Options:Set.
+function Options:Toggle(item, checked)
+	if item.set then
+		item.set(checked)
+		self:Refresh()
+	else
+		self:Set(item.key, checked, item.onSet)
+	end
+end
+
 -- The page, top to bottom. Kinds: header, check (on/off), choice (a dropdown; choices is a { value, label }
 -- list, or a function when it depends on the client), percent (a dropdown of whole percents, stored as a
 -- fraction). sub: an option of the line above it, indented. parent: greyed out while that setting is off.
 -- enabled: greyed out while it returns false. shown: the row is left out (the rows below move up) while it
--- returns false.
+-- returns false. checked / set (check only): the box's state and what a click does, in place of the setting
+-- (Options:Checked, Options:Toggle).
 function Options:Spec()
 	local spec = {}
 	local function Add(t) spec[#spec + 1] = t end
@@ -160,9 +179,11 @@ function Options:Spec()
 		choices = { { "groups", "By category" }, { "flat", "One list" } } })
 	Add({ kind = "check", key = "showUnlearned", label = "Show unlearned recipes", onSet = function() CP.UI:RefreshProfitList(nil, true) end,
 		tooltip = "Also list the recipes of the open profession you have not learned yet, below the divider: grey, with a padlock. Click one to see its reagents, cost and profit, and where to learn it (trainers and vendors CraftPath recorded, when CraftPath is installed)." })
-	Add({ kind = "check", key = "sortByProfit", label = "Sort recipes by profit", onSet = function(v) CP.UI:SetSortByProfit(v) end,
+	Add({ kind = "check", key = "sortByProfit", label = "Sort recipes by profit",
+		checked = function() return CP.UI:SortShown() end, set = function(v) CP.UI:SetSortByProfit(v) end,
 		tooltip = "Within each category, list the most profitable recipes first." })
-	Add({ kind = "check", key = "profitableOnly", label = "Only show profitable recipes", onSet = function(v) CP.UI:SetProfitableOnly(v) end,
+	Add({ kind = "check", key = "profitableOnly", label = "Only show profitable recipes",
+		checked = function() return CP.UI:ProfitableShown() end, set = function(v) CP.UI:SetProfitableOnly(v) end,
 		tooltip = "Show only recipes that make a profit: hides losses, break-even and unknown profit (missing prices)." })
 	Add({ kind = "check", key = "showPanel", label = "Profit panel in recipe details",
 		tooltip = "Show the profit breakdown (Auction House and vendor) for the selected recipe." })
@@ -386,8 +407,8 @@ function Options:Build(parent)
 			if item.kind == "check" then
 				control = Checkbox(row)
 				control:SetPoint("LEFT", row, "LEFT", CONTROL_X, 0)
-				control:SetScript("OnClick", function(self) Options:Set(item.key, self:GetChecked() and true or false, item.onSet) end)
-				control.cpUpdate = function(self) self:SetChecked(CP.settings[item.key] and true or false) end
+				control:SetScript("OnClick", function(self) Options:Toggle(item, self:GetChecked() and true or false) end)
+				control.cpUpdate = function(self) self:SetChecked(Options:Checked(item)) end
 			else
 				control = Dropdown(row, item)
 				-- left edge in line with the checkboxes
