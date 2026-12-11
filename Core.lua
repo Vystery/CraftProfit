@@ -30,6 +30,7 @@ CP.defaults = {
 	profitableOnly = false,       -- profession list shows only recipes with a craft profit above zero
 	craftIntermediates = false,   -- price reagents you can craft (learned recipe) at their own craft cost
 	craftOnlyWhenCheaper = true,  -- ...but only when that beats the buy price
+	masterChef = true,            -- count the Master Chef legacy talent's extra food (Calculator ExtraResult)
 	scanButton = true,
 	tsmSale = "DBMarket",
 	tsmCost = "min(DBMarket, VendorBuy)",
@@ -214,8 +215,9 @@ local function InitDB()
 	db.recipeCache = db.recipeCache or {} -- recipeID -> compact schematic, so costs work before a profession is opened
 	db.learned = db.learned or {}   -- charKey -> { recipeID = true } learned recipes seen on that character
 	db.realms = db.realms or {}     -- realmKey -> { prices, history, ladders, mv, purchases, lastScan }
+	-- test builds kept Master Chef points here; the option now is on/off, the points come from the legacy tree
+	if type(db.settings.masterChef) ~= "boolean" then db.settings.masterChef = nil end
 	ApplyDefaults(db.settings, CP.defaults)
-	db.settings.masterChef = nil -- an option of test builds: Master Chef points are read from the legacy tree
 	CP.db = db
 	CP.settings = db.settings
 	local pack = function(live) return CP:PackDB(live) end
@@ -1101,8 +1103,10 @@ local function PrintStatus()
 		CP.settings.craftIntermediates and "on" or "off", crafts,
 		CP.settings.trainerTags and "on" or "off")
 	local chef = CP.Legacy and CP.Legacy:MasterChefPoints()
-	CP:Print("Master Chef (legacy tree): %s.", chef and string.format("%d point%s, cooking counts a %d%% chance of one extra result",
-		chef, chef == 1 and "" or "s", chef * 10) or "not found, no extra results counted")
+	CP:Print("Master Chef (legacy tree): %s.", chef and (CP.settings.masterChef == false
+		and string.format("%d point%s, not counted (option off)", chef, chef == 1 and "" or "s")
+		or string.format("%d point%s, food and drink count a %d%% chance of one extra result", chef, chef == 1 and "" or "s", chef * 10))
+		or "not found, no extra results counted")
 end
 
 local function PrintHelp()

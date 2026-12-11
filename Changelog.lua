@@ -5,6 +5,13 @@ local _, CP = ...
 CP.CHANGELOG = [[
 # Changelog
 
+## 0.6.5
+
+- New option: Count Master Chef (Craft cost). Turn it off to see what a cooking recipe is worth without the
+  legacy talent's extra result.
+- Fixed: Master Chef's extra result was counted for campfire and Iron Oven recipes, which never get it. It is
+  now counted only for food and drink.
+
 ## 0.6.4
 
 - Fixed: once you had opened a recipe, the recipe list kept showing the old results after you typed a new

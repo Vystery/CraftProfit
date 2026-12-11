@@ -145,6 +145,8 @@ function Options:Spec()
 		tooltip = "Price reagents you have a learned recipe for (e.g. Bolt of Woolen Cloth) at their own craft cost instead of the auction price. Open each profession once per session so its recipes are known." })
 	Add({ kind = "check", key = "craftOnlyWhenCheaper", label = "Only when crafting is cheaper", sub = true, parent = "craftIntermediates",
 		tooltip = "Keep the buy price when buying the reagent is cheaper than crafting it. Turn off to always assume you craft it (skill-ups)." })
+	Add({ kind = "check", key = "masterChef", label = "Count Master Chef",
+		tooltip = "Cooking: count the Master Chef legacy talent's chance of one extra food or drink (10% per point, read from your legacy tree) in the sale and profit. Turn off to see what a recipe is worth without it. Campfires and ovens never get the extra result." })
 
 
 	Add({ kind = "header", label = "Profession window" })
