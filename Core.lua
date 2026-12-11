@@ -1109,31 +1109,37 @@ local function PrintStatus()
 		or "not found, no extra results counted")
 end
 
+-- every slash command with what it does: the Commands tab of the options window lists them (/cf, /cf help)
+CP.COMMANDS = {
+	{ "/cf status", "Sources, scan data, settings" },
+	{ "/cf scan", "Scan the Auction House (AH must be open)" },
+	{ "/cf depth [on | off]", "Read your reagents' and outputs' listings now (on/off: after every full scan)" },
+	{ "/cf source auto | craftprofit | auctionator | tsm", "Where prices come from (auto: Auctionator, then TSM, then your own scan; the first one that has data)" },
+	{ "/cf tsm sale | cost | sold <TSM price string>", "Any TSM price string (the options list every TSM source)" },
+	{ "/cf sort", "Toggle sort recipes by profit (/cf sort retry: CraftProfit's recipe list again where the game closed the window on a click)" },
+	{ "/cf profit", "Toggle listing only profitable crafts" },
+	{ "/cf tag profit | margin | both", "What the recipe rows show" },
+	{ "/cf net ah | vendor", "Show profit for selling on the AH or to a vendor" },
+	{ "/cf dock below | right", "Where the profit panel goes when the recipe has no room for it" },
+	{ "/cf trainer", "Toggle profit tags in the profession trainer window (/cf trainer check lists what each service matched)" },
+	{ "/cf craft", "Toggle pricing craftable reagents at their own craft cost" },
+	{ "/cf cut <percent>", "Auction house cut used for net profit" },
+	{ "/cf basis min | market", "Sale price basis for own scans (market = depth value)" },
+	{ "/cf options", "Open the settings panel" },
+	{ "/cf tooltip", "Toggle the CraftProfit block in item tooltips" },
+	{ "/cf shop [clear]", "Show (or empty) the AH shopping list; add recipes with Shop in the profit panel" },
+	{ "/cf share [import]", "State of the old cross-character cache (import: merge what it still holds again)" },
+	{ "/cf blocked [clear]", "What was on screen when the game blocked an action and named CraftProfit" },
+	{ "/cf report", "Toggle making, carrying and passing on reports of those blocks to the author" },
+	{ "/cf legacy", "With the mouse on Master Chef in the legacy tree: what the game tells about it, saved for the author" },
+	{ "/cf debug", "Toggle debug output" },
+	{ "/cf reset confirm", "Wipe scan data and settings" },
+}
+
 local function PrintHelp()
+	if CP.Options and CP.Options.OpenTab and CP.Options:OpenTab("commands") then return end
 	CP:Print("commands:")
-	CP:Print("  /cf status - sources, scan data, settings")
-	CP:Print("  /cf scan - scan the Auction House (AH must be open)")
-	CP:Print("  /cf depth [on | off] - read your reagents' and outputs' listings now (on/off: after every full scan)")
-	CP:Print("  /cf source auto | craftprofit | auctionator | tsm")
-	CP:Print("  /cf tsm sale | cost | sold <TSM price string> - any TSM price string (the options list every TSM source)")
-	CP:Print("  /cf sort - toggle sort recipes by profit (/cf sort retry: CraftProfit's recipe list again where the game closed the window on a click)")
-	CP:Print("  /cf profit - toggle listing only profitable crafts")
-	CP:Print("  /cf tag profit | margin | both - what the recipe rows show")
-	CP:Print("  /cf net ah | vendor - show profit for selling on the AH or to a vendor")
-	CP:Print("  /cf dock below | right - where the profit panel goes when the recipe has no room for it")
-	CP:Print("  /cf trainer - toggle profit tags in the profession trainer window (/cf trainer check lists what each service matched)")
-	CP:Print("  /cf craft - toggle pricing craftable reagents at their own craft cost")
-	CP:Print("  /cf cut <percent> - auction house cut used for net profit")
-	CP:Print("  /cf basis min | market - sale price basis for own scans (market = depth value)")
-	CP:Print("  /cf options - open the settings panel")
-	CP:Print("  /cf tooltip - toggle the CraftProfit block in item tooltips")
-	CP:Print("  /cf shop [clear] - show (or empty) the AH shopping list; add recipes with Shop in the profit panel")
-	CP:Print("  /cf share [import] - state of the old cross-character cache (import: merge what it still holds again)")
-	CP:Print("  /cf blocked [clear] - what was on screen when the game blocked an action and named CraftProfit")
-	CP:Print("  /cf report - toggle making, carrying and passing on reports of those blocks to the author")
-	CP:Print("  /cf legacy - with the mouse on Master Chef in the legacy tree: what the game tells about it, saved for the author")
-	CP:Print("  /cf debug - toggle debug output")
-	CP:Print("  /cf reset confirm - wipe scan data and settings")
+	for _, c in ipairs(CP.COMMANDS) do CP:Print("  %s - %s", c[1], c[2]) end
 end
 
 local function HandleSlash(input)

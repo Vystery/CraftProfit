@@ -5,6 +5,11 @@ local _, CP = ...
 CP.CHANGELOG = [[
 # Changelog
 
+## 0.6.6
+
+- New: a Commands tab in the options window lists every CraftProfit command with what it does. Typing /cf or
+  /cf help opens it, instead of filling the chat with two dozen lines.
+
 ## 0.6.5
 
 - New option: Count Master Chef (Craft cost). Turn it off to see what a cooking recipe is worth without the

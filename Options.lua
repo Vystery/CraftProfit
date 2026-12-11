@@ -588,7 +588,8 @@ function Options:BuildChangelog(content)
 	content:SetHeight(-y + 8)
 end
 
-function Options:MakeChangelog(area)
+-- a tab whose page is a scrolling text list, built the first time it is shown
+function Options:MakeScrollTab(area, build)
 	local scroll = ScrollFrame(area)
 	scroll:SetPoint("TOPLEFT", area, "TOPLEFT", 4, -4)
 	scroll:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -24, 6)
@@ -599,12 +600,48 @@ function Options:MakeChangelog(area)
 	local function Ready()
 		if built then return end
 		built = true
-		self:BuildChangelog(content)
+		build(self, content)
 	end
 	area:HookScript("OnShow", Ready)
 	if area:IsShown() then Ready() end
 	area.cpReady = Ready
 	return area
+end
+
+function Options:MakeChangelog(area)
+	return self:MakeScrollTab(area, self.BuildChangelog)
+end
+
+---------------------------------------------------------------------------
+-- Commands tab: every slash command (CP.COMMANDS in Core.lua); /cf and /cf help open it
+---------------------------------------------------------------------------
+
+function Options:BuildCommands(content)
+	local width = self.PAGE_W - 2 * PAD - 20
+	local y = -4
+	local intro = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	intro:SetPoint("TOPLEFT", content, "TOPLEFT", PAD + 7, y)
+	intro:SetWidth(width)
+	intro:SetJustifyH("LEFT")
+	Call(intro, "SetWordWrap", true)
+	intro:SetText("Type these in chat. /cp works for every command too.")
+	y = y - TextHeight(intro) - 14
+	for _, c in ipairs(CP.COMMANDS or {}) do
+		local cmd = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		cmd:SetPoint("TOPLEFT", content, "TOPLEFT", PAD + 7, y)
+		cmd:SetWidth(width)
+		cmd:SetJustifyH("LEFT")
+		cmd:SetText(c[1])
+		y = y - TextHeight(cmd) - 3
+		local fs = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		fs:SetPoint("TOPLEFT", content, "TOPLEFT", PAD + 19, y)
+		fs:SetWidth(width - 12)
+		fs:SetJustifyH("LEFT")
+		Call(fs, "SetWordWrap", true)
+		fs:SetText(c[2])
+		y = y - TextHeight(fs, math.ceil(#c[2] / 90)) - 12
+	end
+	content:SetHeight(-y + 8)
 end
 
 -- A tab of the default Options window (MinimalTabTemplate: "Game", "AddOns"); a panel button without it.
@@ -629,15 +666,18 @@ function Options:ShowTab(name)
 	if not f then return end
 	self.tab = name
 	f.OptionsArea:SetShown(name == "options")
+	f.CommandsArea:SetShown(name == "commands")
 	f.ChangelogArea:SetShown(name == "changelog")
+	if name == "commands" and f.CommandsArea.cpReady then f.CommandsArea.cpReady() end
 	if name == "changelog" and f.ChangelogArea.cpReady then f.ChangelogArea.cpReady() end
 	f.OptionsTab:cpSelect(name == "options")
+	f.CommandsTab:cpSelect(name == "commands")
 	f.ChangelogTab:cpSelect(name == "changelog")
 end
 
 -- /cf options: CraftProfit's own window (the same controls as the page in Options > AddOns), built like the
--- game's Options window: its frame (SettingsFrameTemplate: flat background, no portrait) and tabs, "Options" and
--- "Changelog". The older frames stand in on a client without it.
+-- game's Options window: its frame (SettingsFrameTemplate: flat background, no portrait) and tabs, "Options",
+-- "Commands" and "Changelog". The older frames stand in on a client without it.
 function Options:Open()
 	if not self.window then
 		local f
@@ -684,9 +724,12 @@ function Options:Open()
 		local tabX = portrait and 66 or 32
 		f.OptionsTab = Tab(f, "Options")
 		f.OptionsTab:SetPoint("TOPLEFT", f, "TOPLEFT", tabX, -27)
+		f.CommandsTab = Tab(f, "Commands")
+		f.CommandsTab:SetPoint("TOPLEFT", f.OptionsTab, "TOPRIGHT", 5, 0)
 		f.ChangelogTab = Tab(f, "Changelog")
-		f.ChangelogTab:SetPoint("TOPLEFT", f.OptionsTab, "TOPRIGHT", 5, 0)
+		f.ChangelogTab:SetPoint("TOPLEFT", f.CommandsTab, "TOPRIGHT", 5, 0)
 		f.OptionsTab:SetScript("OnClick", function() Options:ShowTab("options") end)
+		f.CommandsTab:SetScript("OnClick", function() Options:ShowTab("commands") end)
 		f.ChangelogTab:SetScript("OnClick", function() Options:ShowTab("changelog") end)
 		local rule = f:CreateTexture(nil, "ARTWORK")
 		if not (rule.SetAtlas and pcall(rule.SetAtlas, rule, "Options_HorizontalDivider", false)) then rule:SetColorTexture(1, 0.82, 0, 0.3) end
@@ -694,7 +737,7 @@ function Options:Open()
 		rule:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -64)
 		rule:SetPoint("TOPRIGHT", f, "TOPRIGHT", -16, -64)
 
-		for _, key in ipairs({ "OptionsArea", "ChangelogArea" }) do
+		for _, key in ipairs({ "OptionsArea", "CommandsArea", "ChangelogArea" }) do
 			local area = CreateFrame("Frame", nil, f)
 			area:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -70)
 			area:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
@@ -702,6 +745,8 @@ function Options:Open()
 		end
 		self.window = f
 		self:MakePage(f, -4, f.OptionsArea)
+		f.CommandsArea:Hide()
+		self:MakeScrollTab(f.CommandsArea, self.BuildCommands)
 		f.ChangelogArea:Hide()
 		self:MakeChangelog(f.ChangelogArea)
 		self:ShowTab("options")
@@ -713,6 +758,15 @@ function Options:Open()
 		end)
 	end
 	self.window:SetShown(not self.window:IsShown())
+end
+
+-- open the window on one tab (/cf help: "commands"); true when it is shown
+function Options:OpenTab(name)
+	if not (self.window and self.window:IsShown()) then self:Open() end
+	if not self.window then return false end
+	self.window:Show()
+	self:ShowTab(name)
+	return self.window:IsShown() and true or false
 end
 
 -- after the click that changed it has finished: a dropdown rebuilds its menu in Refresh
