@@ -1125,8 +1125,10 @@ function List:Open(recipeID, session, childBefore)
 	if not (recipeID and T and T.OpenRecipe) then return false, false end
 	if InOpenProfession(recipeID) == false then return false, false end
 	if T.IsDataSourceChanging and T.IsDataSourceChanging() then return false, true end -- the window is switching
-	-- a recipe learned since Blizzard built its list is not in it yet; opening it makes Blizzard build it again
-	if not InBlizzardList(recipeID) and not (self.learned and self.learned[recipeID]) then return false, true end
+	-- a recipe learned since Blizzard built its list is not in it yet, nor is a search result when our list is
+	-- the game's own (FromGame); opening it makes Blizzard build its list again
+	if not InBlizzardList(recipeID) and not (self.learned and self.learned[recipeID])
+		and not (self.fromGame and self.recipeSet and self.recipeSet[recipeID]) then return false, true end
 	CP:Debug("recipe list: asking the game for recipe %s at %.2f", tostring(recipeID), GetTime and GetTime() or 0)
 	session = session or Safe(self.Session, self) -- read before the call: a closed session has nothing left to read
 	local detail = Safe(self.Detail, self, session, recipeID, childBefore)
@@ -1472,8 +1474,11 @@ end
 List.EMPTY_NO_PRICES = "No prices yet, so no recipe can be shown as profitable.\n\nScan the Auction House (the CraftProfit Scan button there, or /cf scan), or turn off Profitable only (/cf profit)."
 List.EMPTY_NO_PROFIT = "No recipe makes a profit at the current prices.\n\nTurn off Profitable only (/cf profit) to see them all."
 
+List.EMPTY_NO_MATCH = "No recipes match the search and filters."
+
 function List:EmptyText()
 	if #self.rows > 0 then return nil end
+	if self.noMatch then return self.EMPTY_NO_MATCH end
 	if CP.settings.profitableOnly and (self.priced or 0) == 0 then return self.EMPTY_NO_PRICES end
 	return self.EMPTY_NO_PROFIT
 end
@@ -1798,18 +1803,79 @@ function List:NativeSelection()
 	end)
 end
 
+-- The game's list as it is now, when the default UI has not built its own again since the game changed it.
+-- On this client the default UI's list update handler (ProfessionsMixin:SetProfessionInfo) returns without
+-- building the list once the window's profession and the game's child line differ, which they do after the
+-- first recipe is opened (see Prime). Its list, and ours read from it, then kept the old search results until
+-- a recipe was clicked (opening one builds it directly). Built here with the default UI's own function, which
+-- only reads C_TradeSkillUI and makes new tables, into a data provider of our own: nothing of Blizzard's is
+-- written. Collapsed categories are taken from the default list. nil: Blizzard's list is current, or the
+-- function is missing (then Blizzard's list is read as before).
+function List:FromGame(blizzardDP, searchText)
+	if not self.behind then return nil end
+	local T = C_TradeSkillUI
+	local Generate = Professions and Professions.GenerateCraftingDataProvider
+	if type(Generate) ~= "function" or not T then return nil end
+	if T.IsDataSourceChanging and T.IsDataSourceChanging() then return nil end -- the default UI waits too
+	if T.IsRuneforging and T.IsRuneforging() then return nil end -- built with categories of its own
+	local page = Blizzard()
+	local info = page and page.professionInfo -- the profession the default list was last built for
+	local professionID = type(info) == "table" and info.professionID or nil
+	if (not professionID or professionID == 0) and type(Professions.GetProfessionInfo) == "function" then
+		local ok, now = pcall(Professions.GetProfessionInfo)
+		professionID = ok and type(now) == "table" and now.professionID or nil
+	end
+	if not professionID or professionID == 0 then return nil end
+	local collapses = {}
+	if blizzardDP and type(blizzardDP.GetRootNode) == "function" then
+		local function Walk(node)
+			for _, child in ipairs(Children(node)) do
+				local d = NodeData(child)
+				if d and d.categoryInfo then
+					if d.categoryInfo.categoryID and type(child.IsCollapsed) == "function" and child:IsCollapsed() then
+						collapses[d.categoryInfo.categoryID] = true
+					end
+					Walk(child)
+				end
+			end
+		end
+		pcall(function() Walk(blizzardDP:GetRootNode()) end)
+	end
+	local ok, dp = pcall(Generate, professionID, (searchText or "") ~= "", nil, collapses)
+	if not ok or type(dp) ~= "table" or type(dp.GetRootNode) ~= "function" then
+		CP:Debug("recipe list: could not read the game's list (%s)", tostring(dp))
+		return nil
+	end
+	return dp
+end
+
 -- Rebuilds our rows from Blizzard's list and shows or hides our frame. `dataProvider` is the list Blizzard
--- just set (from the SetDataProvider hook); without it the one on screen is read.
+-- just set (from the SetDataProvider hook); without it the one on screen is read, or the game's own list
+-- when Blizzard has not built its list again since the game changed it (FromGame).
 function List:Refresh(dataProvider)
 	local _, _, scrollBox = Blizzard()
 	if not scrollBox then return false end
+	if dataProvider then self.behind = nil end -- Blizzard built its list just now
 	if not dataProvider and type(scrollBox.GetDataProvider) == "function" then dataProvider = scrollBox:GetDataProvider() end
 
-	-- off, or Blizzard has nothing to list (its own "no results" text shows): Blizzard's list as it is
+	-- the default list's search text (read only): a new search starts at the top of the list
+	local page = Blizzard()
+	local search = page and page.RecipeList and page.RecipeList.SearchBox
+	local text = search and type(search.GetText) == "function" and select(2, pcall(search.GetText, search)) or ""
+	if type(text) ~= "string" then text = "" end
+
+	local fromGame = self:Active() and not self:External() and Safe(self.FromGame, self, dataProvider, text) or nil
+	if fromGame then dataProvider = fromGame end
+	self.fromGame = fromGame and true or nil
+
+	-- off, or Blizzard has nothing to list (its own "no results" text shows): Blizzard's list as it is. Not
+	-- when the list is the game's own: Blizzard's under ours is out of date, so ours stays and says why it
+	-- is empty.
 	local empty = not dataProvider or (type(dataProvider.IsEmpty) == "function" and dataProvider:IsEmpty())
+	self.noMatch = (empty and fromGame) and true or nil
 	-- a session the game closes when it is asked for a recipe (Aside): the default list, like for a linked
 	-- profession, and the player is told why
-	local ours = self:Active() and not empty and not self:External()
+	local ours = self:Active() and (not empty or fromGame ~= nil) and not self:External()
 	local aside, asideSession, guard, guardKey
 	if ours then aside, asideSession, guard, guardKey = Safe(self.Aside, self) end
 	if aside then Safe(self.AsideNotice, self, aside, asideSession, guard, guardKey) end
@@ -1822,11 +1888,6 @@ function List:Refresh(dataProvider)
 		return false
 	end
 
-	-- the default list's search text (read only): a new search starts at the top of the list
-	local page = Blizzard()
-	local search = page and page.RecipeList and page.RecipeList.SearchBox
-	local text = search and type(search.GetText) == "function" and select(2, pcall(search.GetText, search)) or ""
-	if type(text) ~= "string" then text = "" end
 	if text ~= (self.search or "") then
 		self.search, self.searchChanged, self.offset = text, true, 0
 	end
@@ -1861,8 +1922,13 @@ function List:Refresh(dataProvider)
 	return true
 end
 
--- craftable counts change with the bags
-CP:RegisterEvent("TRADE_SKILL_LIST_UPDATE", function() if List.frame and List.frame:IsShown() then List:Refresh() end end)
+-- The game changed its list (a search, a filter, craftable counts after the bags changed). Until the default UI
+-- builds its list again (the SetDataProvider hook), ours is the game's own (FromGame). Also while ours is
+-- hidden because the default list had nothing: the new search may have results.
+CP:RegisterEvent("TRADE_SKILL_LIST_UPDATE", function()
+	List.behind = true
+	if (List.frame and List.frame:IsShown()) or (List:Active() and ProfessionsFrame and ProfessionsFrame:IsShown()) then List:Refresh() end
+end)
 -- a skill-up: the arrows change colour
 CP:RegisterEvent("SKILL_LINES_CHANGED", function() if List.frame and List.frame:IsShown() then List:Refresh() end end)
 -- A recipe learned with the window open. Blizzard's list on Forever is not built again until the next list
@@ -1957,7 +2023,7 @@ function List:FavoriteChanged(isFavorite, recipeID)
 end
 CP:RegisterEvent("TRADE_SKILL_FAVORITES_CHANGED", function(_, isFavorite, recipeID) List:FavoriteChanged(isFavorite, recipeID) end)
 CP:RegisterEvent("TRADE_SKILL_CLOSE", function()
-	List.learned, List.favorite, List.favInfo, List.worked = nil, nil, nil, nil
+	List.learned, List.favorite, List.favInfo, List.worked, List.behind = nil, nil, nil, nil, nil
 	List:HideUnlearned()
 end)
 -- another profession: its own unlearned recipes, and the page of the old one goes
